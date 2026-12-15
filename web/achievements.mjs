@@ -67,3 +67,52 @@ export function showcase(earnedIds, { limit = 3, exclude = [] } = {}) {
     .sort((a, b) => showcaseRank(a.id) - showcaseRank(b.id));
   return { shown: badges.slice(0, limit), hidden: badges.slice(limit) };
 }
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const num = n => n.toLocaleString('en-US');
+
+function bestRanked(games) {
+  return played(games).reduce((best, g) => (!best || g.allTime.rank < best.allTime.rank ? g : best), null);
+}
+
+/**
+ * Lines for a badge's tooltip on the profile, from the player's own data:
+ * how close they are, or what earned it. `names` maps game ids to names.
+ */
+export function badgeDetail(badge, profile, names) {
+  const games = profile.games;
+  const stats = profile.stats ?? {};
+  const { current, target } = badge.progress;
+  if (badge.game) {
+    const entry = games.find(g => g.game === badge.game)?.allTime;
+    if (!entry) return ['Not played yet'];
+    return [badge.earned
+      ? `Best: ${num(entry.score)} (goal ${num(target)})`
+      : `Best: ${num(entry.score)} of ${num(target)} · ${num(target - current)} to go`];
+  }
+  switch (badge.id) {
+    case 'first_post':
+      return [`Posted in ${played(games).length} of ${games.length} games`];
+    case 'explorer': {
+      if (badge.earned) return ['Played all six games'];
+      const done = played(games).map(g => names[g.game]);
+      const left = games.filter(g => !g.allTime).map(g => names[g.game]);
+      return [`Played: ${done.join(', ') || 'none yet'}`, `Still to play: ${left.join(', ')}`];
+    }
+    case 'regular': {
+      const weeks = stats.weeksPlayed ?? 0;
+      return [badge.earned ? `Played in ${plural(weeks, 'week')}` : `Played in ${weeks} of ${target} weeks · ${target - weeks} to go`];
+    }
+    case 'top_10':
+    case 'champion': {
+      const top = bestRanked(games);
+      return [top ? `Best all-time rank: #${top.allTime.rank} in ${names[top.game]}` : 'No scores yet'];
+    }
+    case 'weekly_winner': {
+      const wins = stats.weeklyWins ?? 0;
+      return [wins ? `Won ${plural(wins, 'week')}` : 'No finished week won yet'];
+    }
+    default:
+      return [];
+  }
+}

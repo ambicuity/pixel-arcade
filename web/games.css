@@ -282,3 +282,11 @@ li.has-tip.tip-off .badge-tip{display:none}
 .profile-headline__label{display:flex;align-items:center;gap:7px;border-radius:999px;outline-offset:6px}
 .profile-headline__label:focus-visible{outline:2px solid #fff}
 .badge-tip__text{margin:0;max-width:none;font-size:13px;line-height:1.35;color:#c1eaff;text-align:left}
+/* Achievements cards: tooltip above the card, nudged on screen like the pills. */
+.badges__list .badge-tip{transform:translateX(calc(-50% + var(--tip-shift,0px)))}
+.badges__list .badge-tip__box::after{margin-left:calc(-7px - var(--tip-shift,0px))}
+.badge.has-tip{cursor:default}
+.badge:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* Size profile tooltips to their text (up to the usual limit) instead of the
+   space left to the right of the anchor. */
+.badges__list .badge-tip__box,.profile-headline .badge-tip__box{width:max-content;max-width:240px}

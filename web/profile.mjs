@@ -5,6 +5,9 @@ import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
 import {fetchPlayer,formatScore,formatResetsIn,NAME_PATTERN,profileHref} from './leaderboard.mjs';
 import {achievementsFor,showcase} from './achievements.mjs';
+// Namespace import for newer exports: an older achievements.mjs served during a
+// deploy then just lacks them, instead of failing the whole page to load.
+import * as achievementsModule from './achievements.mjs';
 
 const HEADER_BADGES=4;
 
@@ -171,12 +174,30 @@ function showHeadline(list) {
   headline.replaceChildren(...pills);
 }
 
+const GAME_NAMES=Object.fromEntries(Object.entries(catalog).map(([id,[name]])=>[id,name]));
+
+// Each Achievements card gets a tooltip with the player's own progress or
+// what earned it. The card itself is the focusable trigger.
+function addCardTips(cards,list,profile) {
+  const detail=achievementsModule.badgeDetail;
+  if(typeof detail!=='function') return;
+  cards.forEach((card,i)=>{
+    const lines=detail(list[i],profile,GAME_NAMES);
+    if(!lines.length) return;
+    card.tabIndex=0;
+    attachTip(card,card,tipBox(list[i].name,lines.map(line=>el('p','badge-tip__text',line))));
+  });
+}
+
 function showBadges(data,games) {
-  const list=achievementsFor({...data,games});
+  const profile={...data,games};
+  const list=achievementsFor(profile);
   showHeadline(list);
   if(!badges) return;
   badgesCount.textContent=`${list.filter(b=>b.earned).length} of ${list.length}`;
-  badgesList.replaceChildren(...list.map(badgeItem));
+  const cards=list.map(badgeItem);
+  addCardTips(cards,list,profile);
+  badgesList.replaceChildren(...cards);
   badges.hidden=false;
 }
 

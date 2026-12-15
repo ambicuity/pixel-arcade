@@ -74,3 +74,40 @@ test('showcase with no limit lists every notable badge in showcase order', async
   assert.deepEqual(shown.map(b => b.id), ['champion', 'weekly_winner', 'regular', 'mines_clear']);
   assert.deepEqual(hidden, []);
 });
+
+// ---- tooltip details for the profile's Achievements section ----
+
+const NAMES = { snake: 'Snake', breaker: 'Breaker', merge: 'Merge', stack: 'Stack', wings: 'Wings', mines: 'Mines' };
+
+async function details(bests, stats) {
+  const { achievementsFor, badgeDetail } = await import('../web/achievements.mjs');
+  const profile = profileWith(bests, stats);
+  return Object.fromEntries(achievementsFor(profile).map(b => [b.id, badgeDetail(b, profile, NAMES)]));
+}
+
+test('badge details describe progress from the player\'s own scores', async () => {
+  const d = await details(
+    { snake: best(42, 2), mines: best(71, 1, 40000), merge: best(12500, 4) },
+    { weeksPlayed: 2, weeklyWins: 0 });
+  assert.deepEqual(d.snake_50, ['Best: 42 of 50 · 8 to go']);
+  assert.deepEqual(d.merge_10k, ['Best: 12,500 (goal 10,000)']);
+  assert.deepEqual(d.wings_25, ['Not played yet']);
+  assert.deepEqual(d.explorer, ['Played: Snake, Merge, Mines', 'Still to play: Breaker, Stack, Wings']);
+  assert.deepEqual(d.regular, ['Played in 2 of 4 weeks · 2 to go']);
+  assert.deepEqual(d.champion, ['Best all-time rank: #1 in Mines']);
+  assert.deepEqual(d.top_10, ['Best all-time rank: #1 in Mines']);
+  assert.deepEqual(d.weekly_winner, ['No finished week won yet']);
+  assert.deepEqual(d.first_post, ['Posted in 3 of 6 games']);
+});
+
+test('badge details for a finished set and for singular counts', async () => {
+  const all = Object.fromEntries(GAME_IDS.map(g => [g, best(1, 30)]));
+  const d = await details(all, { weeksPlayed: 1, weeklyWins: 1 });
+  assert.deepEqual(d.explorer, ['Played all six games']);
+  assert.deepEqual(d.weekly_winner, ['Won 1 week']);
+  assert.deepEqual(d.regular, ['Played in 1 of 4 weeks · 3 to go']);
+  assert.deepEqual(d.top_10, ['Best all-time rank: #30 in Snake']);
+  const none = await details({}, undefined);
+  assert.deepEqual(none.top_10, ['No scores yet']);
+  assert.deepEqual(none.explorer, ['Played: none yet', 'Still to play: Snake, Breaker, Merge, Stack, Wings, Mines']);
+});
