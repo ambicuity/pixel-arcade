@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 24
       - name: Game, client and Worker tests
-        run: node --test tests/ worker/test/
+        run: node --test "tests/*.test.mjs" "worker/test/*.test.mjs"
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

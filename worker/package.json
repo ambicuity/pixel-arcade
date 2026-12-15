@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --experimental-test-coverage test/",
+    "test": "node --test --experimental-test-coverage \"test/*.test.mjs\"",
     "dev": "wrangler dev --port 8787",
     "migrate:local": "wrangler d1 migrations apply pixel-arcade-leaderboard --local",
     "migrate:remote": "wrangler d1 migrations apply pixel-arcade-leaderboard --remote",

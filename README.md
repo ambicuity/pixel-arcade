@@ -39,7 +39,7 @@ python3 -m http.server 8000 --directory web   # open http://localhost:8000
 Tests (no install needed):
 
 ```bash
-node --test tests/ worker/test/
+node --test "tests/*.test.mjs" "worker/test/*.test.mjs"
 ```
 
 ## API
