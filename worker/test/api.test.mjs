@@ -401,3 +401,21 @@ test('unknown players get 404 and invalid names get 400', async () => {
   const post = await worker.fetch(new Request(`${API}/v1/players/someone`, { method: 'POST', headers: { Origin: SITE } }), env);
   assert.equal(post.status, 405);
 });
+
+test('a profile counts weeks played and finished weeks won', async t => {
+  const env = makeEnv();
+  await withClock(t, MON - 10 * DAY);                                  // two weeks ago
+  await submit(env, run({ username: 'amy', score: 40 }));
+  await submit(env, run({ username: 'bob', score: 30 }));
+  t.mock.timers.setTime(MON - 3 * DAY);                                // last week
+  await submit(env, run({ username: 'bob', score: 60 }));
+  await submit(env, run({ username: 'Amy', score: 50 }));
+  await submit(env, run({ game: 'mines', username: 'amy', score: 71, durationMs: 40000 }));
+  t.mock.timers.setTime(MON + DAY);                                    // this week: a lead here is not a win yet
+  await submit(env, run({ username: 'amy', score: 90 }));
+
+  const amy = (await (await profile(env, 'amy')).json()).data;
+  assert.deepEqual(amy.stats, { weeksPlayed: 3, weeklyWins: 2 });     // snake two weeks ago, mines last week
+  const bob = (await (await profile(env, 'bob')).json()).data;
+  assert.deepEqual(bob.stats, { weeksPlayed: 2, weeklyWins: 1 });     // snake last week
+});

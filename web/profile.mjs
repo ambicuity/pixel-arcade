@@ -4,6 +4,7 @@
 import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
 import {fetchPlayer,formatScore,formatResetsIn,NAME_PATTERN,profileHref} from './leaderboard.mjs';
+import {achievementsFor} from './achievements.mjs';
 
 const byId=id=>document.getElementById(id);
 const title=byId('profile-title');
@@ -12,6 +13,10 @@ const summary=byId('profile-summary');
 const grid=byId('profile-games');
 const weekNote=byId('profile-week');
 const form=byId('find');
+// Optional: an older cached page has no badges section.
+const badges=byId('badges');
+const badgesList=byId('badges-list');
+const badgesCount=byId('badges-count');
 const input=byId('find-name');
 let request=0;
 
@@ -61,6 +66,37 @@ function gameCard({game,allTime,weekly}) {
   return card;
 }
 
+function badgeItem(badge) {
+  const item=el('li','badge'+(badge.earned?' earned':''));
+  const icon=el('span','badge__icon',badge.icon);
+  icon.setAttribute('aria-hidden','true');
+  const text=el('div','badge__text');
+  text.append(el('strong',null,badge.name),el('small',null,badge.description));
+  const {current,target}=badge.progress;
+  if(badge.earned) {
+    text.append(el('span','badge__state','Earned'));
+  } else if(target>1) {
+    const bar=el('span','badge__bar');
+    bar.setAttribute('aria-hidden','true');
+    const fill=el('span');
+    fill.style.width=Math.round(current/target*100)+'%';
+    bar.append(fill);
+    text.append(el('span','badge__state',`${current.toLocaleString()} / ${target.toLocaleString()}`),bar);
+  } else {
+    text.append(el('span','badge__state','Locked'));
+  }
+  item.append(icon,text);
+  return item;
+}
+
+function showBadges(data,games) {
+  if(!badges) return;
+  const list=achievementsFor({...data,games});
+  badgesCount.textContent=`${list.filter(b=>b.earned).length} of ${list.length}`;
+  badgesList.replaceChildren(...list.map(badgeItem));
+  badges.hidden=false;
+}
+
 function describe(games) {
   const played=games.filter(g=>g.allTime);
   const firsts=played.filter(g=>g.allTime.rank===1).length;
@@ -72,6 +108,7 @@ function describe(games) {
 
 function reset(message) {
   grid.replaceChildren();
+  if(badges) badges.hidden=true;
   summary.hidden=true;
   weekNote.textContent='';
   status.textContent=message;
@@ -94,6 +131,7 @@ async function show(name) {
     const isMe=data.username.toLowerCase()===savedName().toLowerCase();
     summary.textContent=(isMe?'You · ':'')+describe(games);
     summary.hidden=false;
+    showBadges(data,games);
     grid.replaceChildren(...games.map(gameCard));
     weekNote.textContent='This week\'s ranks: '+formatResetsIn(data.week.resetsAt)+' (Mon 00:00 UTC).';
     status.textContent='';

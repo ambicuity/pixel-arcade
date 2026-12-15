@@ -73,12 +73,31 @@ const PLAYER_SQL = `
   )
   WHERE username = ?3 COLLATE NOCASE`;
 
+// Weeks with at least one run, and finished weeks (before ?2) where the player
+// was #1 in a game: no other row on that board ranks above theirs.
+const STATS_SQL = `
+  SELECT
+    (SELECT COUNT(DISTINCT period) FROM bests
+      WHERE username = ?1 AND period <> 'all') AS weeksPlayed,
+    (SELECT COUNT(*) FROM bests p
+      WHERE p.username = ?1 AND p.period <> 'all' AND p.period < ?2
+        AND NOT EXISTS (
+          SELECT 1 FROM bests b
+          WHERE b.game = p.game AND b.period = p.period AND (
+            b.score > p.score
+            OR (b.score = p.score AND b.duration_ms < p.duration_ms)
+            OR (b.score = p.score AND b.duration_ms = p.duration_ms AND b.created_at < p.created_at)))
+    ) AS weeklyWins`;
+
 /**
  * A player's bests in every game in gameIds, or null when they have none.
- * @returns {Promise<null | {username: string, games: Array<{game: string, allTime: object|null, weekly: object|null}>}>}
+ * @returns {Promise<null | {username: string, stats: {weeksPlayed: number, weeklyWins: number}, games: Array<{game: string, allTime: object|null, weekly: object|null}>}>}
  */
 export async function playerBests(db, username, gameIds, week) {
-  const { results } = await db.prepare(PLAYER_SQL).bind(ALL_TIME, week, username).all();
+  const [{ results }, stats] = await Promise.all([
+    db.prepare(PLAYER_SQL).bind(ALL_TIME, week, username).all(),
+    db.prepare(STATS_SQL).bind(username, week).first()
+  ]);
   if (!results.length) return null;
   const pick = (game, period) => {
     const row = results.find(r => r.game === game && r.period === period);
@@ -89,6 +108,7 @@ export async function playerBests(db, username, gameIds, week) {
     || results[0];
   return {
     username: named.username,
+    stats: { weeksPlayed: stats.weeksPlayed, weeklyWins: stats.weeklyWins },
     games: gameIds.map(game => ({ game, allTime: pick(game, ALL_TIME), weekly: pick(game, week) }))
   };
 }

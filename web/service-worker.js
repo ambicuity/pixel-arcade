@@ -9,7 +9,7 @@ const CACHE = `pixel-arcade-${BUILD.startsWith('__') ? 'dev' : BUILD}`;
 const SOUNDS = ['select','start','pause','resume','win','loss','turn','fruit','wall','paddle','brick',
   'miss','slide','merge','drop','perfect','flap','gate','flag','unflag','reveal','cascade','mine'];
 const CORE = ['/', '/index.html', '/leaderboard/', '/player/', '/boards.mjs', '/games.css', '/play.mjs', '/games.mjs', '/art.mjs', '/sound.mjs',
-  '/leaderboard.mjs', '/username-filter.mjs', '/tabs.mjs', '/winners.mjs', '/profile.mjs', '/manifest.webmanifest', '/favicon.ico', '/logo512.png', '/moonlake.jpg',
+  '/leaderboard.mjs', '/username-filter.mjs', '/tabs.mjs', '/winners.mjs', '/profile.mjs', '/achievements.mjs', '/manifest.webmanifest', '/favicon.ico', '/logo512.png', '/moonlake.jpg',
   '/upheavtt.ttf', ...SOUNDS.map(name => `/sfx/arcade/${name}.wav`)];
 const CODE = /\.(?:html|mjs|js|css|webmanifest)$|\/$/;
 

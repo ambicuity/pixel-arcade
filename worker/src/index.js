@@ -5,7 +5,8 @@
 //   GET  /v1/leaderboards?limit=&period=       -> top scores for every game
 //        period: alltime (default), weekly (Monday 00:00 UTC reset) or lastweek
 //        (the finished week before; its resetsAt is when it ended)
-//   GET  /v1/players/:name             -> a player's all-time and weekly bests and ranks
+//   GET  /v1/players/:name             -> a player's all-time and weekly bests and ranks,
+//                                         plus stats {weeksPlayed, weeklyWins}
 //   POST /v1/scores                    -> record a run {game, username, score, durationMs}
 //
 // Every JSON response uses the envelope {success, data, error}.

@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://pixel-arcade-api.riteshrana.engineer http://127.0.0.1:8787; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#061531">
-<meta name="description" content="A Pixel Arcade player's best scores and ranks in Snake, Breaker, Merge, Stack, Wings and Mines.">
+<meta name="description" content="A Pixel Arcade player's achievements, best scores and ranks in Snake, Breaker, Merge, Stack, Wings and Mines.">
 <meta name="robots" content="noindex">
 <title>Player | Pixel Arcade</title>
 <link rel="icon" href="/favicon.ico">
@@ -25,6 +25,10 @@
 </form>
 <p id="profile-status" role="status"></p>
 <p id="profile-summary" class="profile-summary" hidden></p>
+<section id="badges" class="badges" aria-labelledby="badges-title" hidden>
+<h2 id="badges-title">Achievements <span id="badges-count"></span></h2>
+<ul id="badges-list" class="badges__list"></ul>
+</section>
 <div id="profile-games" class="profile-games"></div>
 <p class="site-note" id="profile-week"></p>
 <noscript><p>Player profiles need JavaScript to load.</p></noscript>
