@@ -3,6 +3,7 @@ import {catalog,create,act,tick} from './games.mjs';
 import {paint,thumbnail} from './art.mjs';
 import {fetchTop,submitScore,formatScore,formatResetsIn,formatWeekRange,describeSaved,NAME_PATTERN,profileHref} from './leaderboard.mjs';
 import {periodTabs} from './tabs.mjs';
+import {badgeSlot,createBadgeLoader} from './name-badges.mjs';
 import {loadLastWeekWinners} from './winners.mjs';
 import {isOffensiveName} from './username-filter.mjs';
 
@@ -155,6 +156,8 @@ function showRanksWeek(week) {
   ranksWeek.hidden=!week;
   if(week) ranksWeek.textContent=formatResetsIn(week.resetsAt)+' (Mon 00:00 UTC)';
 }
+// Badges next to Top 10 names; cleared after posting so a new badge shows.
+const rankBadges=createBadgeLoader();
 async function loadRanks(id) {
   const mine=++ranksRequest, period=ranksTabs.period, key=id+'/'+period;
   // Never show one game's or period's list under another's heading.
@@ -164,6 +167,7 @@ async function loadRanks(id) {
     const {entries,week}=await fetchTop(id,10,period);
     if(mine!==ranksRequest) return; // A newer game, tab or refresh took over.
     renderRanks(id,entries);
+    rankBadges.decorate(ranksList,()=>mine===ranksRequest);
     showRanksWeek(week);
     ranksShown=key;
     ranksStatus.textContent=entries.length?'':period==='weekly'?'No scores this week yet. Be the first!':'No scores yet. Be the first!';
@@ -180,11 +184,13 @@ function renderRanks(id,entries) {
   ranksList.replaceChildren(...entries.map(entry=>{
     const item=document.createElement('li');
     if(entry.username.toLowerCase()===me) item.className='me';
-    const rank=document.createElement('span'), who=document.createElement('a'), pts=document.createElement('span');
-    who.href=profileHref(entry.username);
-    who.className='player-link';
+    const rank=document.createElement('span'), who=document.createElement('span'), link=document.createElement('a'), pts=document.createElement('span');
+    link.href=profileHref(entry.username);
+    link.className='player-link';
+    link.textContent=entry.username;
+    who.className='board-name';
+    who.append(link,badgeSlot(entry.username));
     rank.textContent=entry.rank+'.';
-    who.textContent=entry.username;
     pts.textContent=formatScore(id,entry);
     item.append(rank,who,pts);
     return item;
@@ -217,6 +223,7 @@ form.onsubmit=async e=>{
   try {
     const result=await submitScore(run);
     save('name',username);
+    rankBadges.clear(); // This run may have earned a badge.
     if(state!==current) return; // A new run started while saving.
     form.hidden=true;
     submitStatus.textContent=describeSaved(result);
