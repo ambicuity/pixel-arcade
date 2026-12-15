@@ -58,11 +58,12 @@ const showcaseRank = id => {
 
 /**
  * Which earned badges to show next to a name on a board: up to `limit` shown,
- * the rest hidden (for a "+N"). Unknown ids are ignored.
+ * the rest hidden (for a "+N"). `exclude` leaves out more badges for a list
+ * where everyone has them. Unknown ids are ignored.
  */
-export function showcase(earnedIds, limit = 3) {
+export function showcase(earnedIds, { limit = 3, exclude = [] } = {}) {
   const badges = ACHIEVEMENTS
-    .filter(a => earnedIds.includes(a.id) && !COMMON.has(a.id))
+    .filter(a => earnedIds.includes(a.id) && !COMMON.has(a.id) && !exclude.includes(a.id))
     .sort((a, b) => showcaseRank(a.id) - showcaseRank(b.id));
   return { shown: badges.slice(0, limit), hidden: badges.slice(limit) };
 }

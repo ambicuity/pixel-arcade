@@ -242,3 +242,9 @@ header:has(#back[hidden]){justify-content:flex-end}
 .name-badges__more{font-size:12px;color:#9dcdfc;margin-left:2px}
 #ranks .name-badges{font-size:13px}
 @media(orientation:landscape) and (max-height:610px) and (min-width:500px){#ranks .name-badges{font-size:11px}}
+
+/* Badges in last week's winners */
+.winner__badges{min-height:14px}
+.winner__badges .name-badges{font-size:13px}
+.winners-banner__list .name-badges{font-size:13px;align-self:center}
+.winners-banner__list .winners-banner__score{flex:none;overflow:visible}

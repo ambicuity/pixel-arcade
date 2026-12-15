@@ -4,6 +4,10 @@ import {paint,thumbnail} from './art.mjs';
 import {fetchTop,submitScore,formatScore,formatResetsIn,formatWeekRange,describeSaved,NAME_PATTERN,profileHref} from './leaderboard.mjs';
 import {periodTabs} from './tabs.mjs';
 import {badgeSlot,createBadgeLoader} from './name-badges.mjs';
+// Every name in a last week's winners list has this badge, so it is left out
+// there. Kept local, not imported, so this script still loads next to an older
+// name-badges.mjs while a deploy is rolling out.
+const WINNERS_EXCLUDE=['weekly_winner'];
 import {loadLastWeekWinners} from './winners.mjs';
 import {isOffensiveName} from './username-filter.mjs';
 
@@ -59,16 +63,19 @@ async function winnersBanner() {
     list.replaceChildren(...winners.map(({game,entry})=>{
       const chip=document.createElement('li');
       if(entry.username.toLowerCase()===me) chip.className='me';
-      const name=document.createElement('strong'), who=document.createElement('a');
+      const name=document.createElement('strong'), who=document.createElement('a'), score=document.createElement('span');
       who.href=profileHref(entry.username);
       name.textContent=catalog[game][0];
-      who.textContent=entry.username+' · '+formatScore(game,entry);
+      who.textContent=entry.username;
       who.title=entry.username;
-      chip.append(name,who);
+      score.className='winners-banner__score';
+      score.textContent='· '+formatScore(game,entry);
+      chip.append(name,who,badgeSlot(entry.username),score);
       return chip;
     }));
     byId('winners-banner-range').textContent=formatWeekRange(week.start);
     banner.hidden=false;
+    rankBadges.decorate(list,()=>true,{exclude:WINNERS_EXCLUDE});
   } catch(error) {
     console.warn('Last week\'s winners unavailable',error);
   }

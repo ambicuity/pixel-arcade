@@ -3,6 +3,11 @@ import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
 import {fetchAll,formatScore,formatResetsIn,formatWeekRange,profileHref} from './leaderboard.mjs';
 import {badgeSlot,createBadgeLoader} from './name-badges.mjs';
+
+// Every name in a last week's winners list has this badge, so it is left out
+// there. Kept local, not imported, so this script still loads next to an older
+// name-badges.mjs while a deploy is rolling out.
+const WINNERS_EXCLUDE=['weekly_winner'];
 import {periodTabs} from './tabs.mjs';
 import {loadLastWeekWinners} from './winners.mjs';
 
@@ -120,7 +125,9 @@ function winnerTile(game,entry,me) {
     who.title=entry.username; // full name when the tile truncates it
     who.append(el('span','winner__trophy','🏆'),document.createTextNode(' '),playerLink(entry.username));
     who.firstChild.setAttribute('aria-hidden','true');
-    text.append(who,el('small',null,formatScore(game,entry)));
+    const badges=el('span','winner__badges');
+    badges.append(badgeSlot(entry.username));
+    text.append(who,badges,el('small',null,formatScore(game,entry)));
   } else {
     text.append(el('small','winner__none','No winner'));
   }
@@ -139,6 +146,7 @@ async function loadWinners() {
     winnersRange.textContent=formatWeekRange(week.start);
     const anyWinner=won.length>0;
     winnersList.replaceChildren(...(anyWinner?all.map(({game,entry})=>winnerTile(game,entry,me)):[]));
+    nameBadges.decorate(winnersList,()=>mine===winnersRequest,{exclude:WINNERS_EXCLUDE});
     winnersStatus.textContent=anyWinner?'':'No winners last week. Top this week\'s board to be the first!';
   } catch(error) {
     if(mine!==winnersRequest) return;

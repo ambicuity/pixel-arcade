@@ -19,8 +19,8 @@ export function badgeSlot(name) {
   return slot;
 }
 
-function fill(slot,ids) {
-  const {shown,hidden}=showcase(ids);
+function fill(slot,ids,exclude) {
+  const {shown,hidden}=showcase(ids,{exclude});
   if(!shown.length) return slot.replaceChildren();
   const names=[...shown,...hidden].map(b=>b.name).join(', ');
   slot.title=names;
@@ -32,14 +32,15 @@ function fill(slot,ids) {
 
 /**
  * Remembers each player's badges until clear(), so switching lists asks only
- * for names it has not seen. decorate(root, isCurrent) fills the slots under
- * root unless isCurrent() says a newer list has replaced it meanwhile.
+ * for names it has not seen. decorate(root, isCurrent, {exclude}) fills the
+ * slots under root unless isCurrent() says a newer list has replaced it
+ * meanwhile; exclude names badges not worth showing in that list.
  */
 export function createBadgeLoader() {
   let cache=new Map();
   return {
     clear() {cache=new Map();},
-    async decorate(root,isCurrent=()=>true) {
+    async decorate(root,isCurrent=()=>true,{exclude=[]}={}) {
       const slots=[...root.querySelectorAll('.name-badges')];
       const missing=[...new Set(slots.map(s=>s.dataset.player))].filter(n=>!cache.has(n));
       try {
@@ -53,7 +54,7 @@ export function createBadgeLoader() {
         return;
       }
       if(!isCurrent()) return;
-      for(const slot of slots) fill(slot,cache.get(slot.dataset.player)||[]);
+      for(const slot of slots) fill(slot,cache.get(slot.dataset.player)||[],exclude);
     }
   };
 }

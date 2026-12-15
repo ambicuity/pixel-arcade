@@ -59,3 +59,10 @@ test('showcase leaves out badges every board player has and ranks the rest', asy
   assert.deepEqual(showcase(['first_post', 'top_10']), { shown: [], hidden: [] });
   assert.deepEqual(showcase(['not_a_badge', 'explorer']).shown.map(b => b.id), ['explorer']);
 });
+
+test('showcase can leave out more badges for a list where everyone has them', async () => {
+  const { showcase } = await import('../web/achievements.mjs');
+  const ids = ['weekly_winner', 'champion', 'regular', 'snake_50', 'explorer'];
+  assert.deepEqual(showcase(ids, { exclude: ['weekly_winner'] }).shown.map(b => b.id), ['champion', 'explorer', 'regular']);
+  assert.deepEqual(showcase(ids, { limit: 1 }).hidden.map(b => b.id), ['weekly_winner', 'explorer', 'regular', 'snake_50']);
+});
