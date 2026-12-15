@@ -94,9 +94,9 @@ only if it passes.
 | `web/sponsors.mjs`, `web/sponsors.css`, `web/partners/` | The "Sponsored by" strip on every page. |
 | `web/username-filter.mjs` | The offensive-name filter. Shared with the Worker. |
 | `web/service-worker.js` | The offline cache. CI stamps it with the commit id. |
-| `worker/src/` | The Worker: routing and CORS (`index.js`), validation (`rules.js`), SQL (`store.js`), weeks (`week.js`). |
+| `worker/src/` | The Worker: routing, CORS and the cron handler (`index.js`), validation (`rules.js`), SQL (`store.js`), weeks (`week.js`), house scores (`house.js`). |
 | `worker/migrations/` | The D1 schema. |
-| `worker/scripts/house-scores.mjs` | Generates the house scores. |
+| `worker/src/house.js` | House scores: the daily cron job that fills each new week. `worker/scripts/house-scores.mjs` is the one-off seed. |
 | `.github/workflows/pages.yml` | Runs the tests, then deploys `web/` to Pages on a push to `main`. |
 
 ## API
@@ -133,7 +133,8 @@ last week's winners and the `weeklyWins` count.
 - CORS and submissions are limited to `ALLOWED_ORIGINS` (the production site).
 - 10 submissions per IP per minute (the Workers rate-limiting binding).
 - Names are 3-20 characters of `A-Z a-z 0-9 _ -`, unique regardless of case,
-  with a few reserved words blocked.
+  with a few reserved words blocked. Names starting with `CPU_` belong to the
+  house players ([OPERATIONS.md](docs/OPERATIONS.md#house-scores)).
 - `web/username-filter.mjs` refuses offensive names. The page and the Worker
   share it. It catches digit swaps (`sh1t`), separators (`f_u_c_k`) and
   stretched letters (`fuuuck`), and lets ordinary words like Scunthorpe,

@@ -26,6 +26,9 @@
   "ratelimits": [
     { "name": "SUBMIT_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
   ],
+  // Daily 00:05 UTC: give the current week its house scores (src/house.js).
+  // Repeats are harmless; running daily covers a missed Monday run.
+  "triggers": { "crons": ["5 0 * * *"] },
   "observability": { "enabled": true }
   // Local origins for `wrangler dev` come from .dev.vars (see .dev.vars.example).
 }

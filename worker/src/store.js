@@ -184,3 +184,19 @@ export async function recordScore(db, entry, now, week) {
   const [allTime, weekly] = await Promise.all([standing(db, entry, ALL_TIME), standing(db, entry, week)]);
   return { ...allTime, weekly };
 }
+
+// A week's house runs: the week's rows are written once and never replace a
+// row that exists; the all-time rows keep each house player's best, like a
+// real run. House names are reserved (rules.js), so real players are never touched.
+const INSERT_NEW_SQL = `
+  INSERT INTO bests (game, period, username, score, duration_ms, created_at)
+  VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+  ON CONFLICT (game, period, username) DO NOTHING`;
+
+export async function saveHouseRuns(db, rows) {
+  const statements = rows.flatMap(({ game, period, username, score, durationMs, createdAt }) => [
+    db.prepare(INSERT_NEW_SQL).bind(game, period, username, score, durationMs, createdAt),
+    db.prepare(UPSERT_SQL).bind(game, ALL_TIME, username, score, durationMs, createdAt)
+  ]);
+  await db.batch(statements);
+}

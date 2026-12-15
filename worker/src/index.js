@@ -11,12 +11,16 @@
 //   GET  /v1/badges?names=a,b,c        -> earned achievement ids for up to 70 players (one per board row)
 //   POST /v1/scores                    -> record a run {game, username, score, durationMs}
 //
+// Cron (daily 00:05 UTC, wrangler.jsonc): fills the current week with house
+// scores (src/house.js) the first time it runs in that week.
+//
 // Every JSON response uses the envelope {success, data, error}.
 
 import { DEFAULT_LIMIT, GAMES, USERNAME_PATTERN, isGame, parseLimit, parsePeriod, validateSubmission } from './rules.js';
 import { ALL_TIME, playerBests, playersSummary, recordScore, topScores, topScoresAll } from './store.js';
 import { achievementsFor } from '../../web/achievements.mjs';
 import { previousWeekOf, weekOf } from './week.js';
+import { fillHouseWeek } from './house.js';
 
 // The leaderboard page asks for every name on its boards in one call:
 // one board per game, DEFAULT_LIMIT names each.
@@ -188,6 +192,16 @@ export default {
       // Logged to Workers observability; the client only sees a generic message.
       console.error('leaderboard request failed', request.method, new URL(request.url).pathname, error);
       return fail(500, 'Leaderboard is unavailable right now.', cors);
+    }
+  },
+
+  async scheduled(controller, env) {
+    try {
+      await fillHouseWeek(env.DB, controller.scheduledTime);
+    } catch (error) {
+      // Logged to Workers observability; tomorrow's run tries the week again.
+      console.error('house scores failed', new Date(controller.scheduledTime).toISOString(), error);
+      throw error;
     }
   }
 };

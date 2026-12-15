@@ -27,6 +27,8 @@ export const GAMES = Object.freeze({
 });
 
 const RESERVED_NAMES = new Set(['admin', 'administrator', 'moderator', 'system', 'null', 'undefined']);
+// House players (src/house.js). Reserved so only the daily job can post under them.
+export const HOUSE_PREFIX = 'CPU_';
 
 export function isGame(id) {
   return id === 'fivecolor' || (typeof id === 'string' && Object.hasOwn(GAMES, id));
@@ -59,7 +61,10 @@ export function validateSubmission(body) {
   if (!USERNAME_PATTERN.test(name)) {
     return { ok: false, error: 'Name must be 3-20 letters, numbers, _ or -.' };
   }
-  if (RESERVED_NAMES.has(name.toLowerCase())) return { ok: false, error: 'That name is reserved.' };
+  const lower = name.toLowerCase();
+  if (RESERVED_NAMES.has(lower) || lower.startsWith(HOUSE_PREFIX.toLowerCase())) {
+    return { ok: false, error: 'That name is reserved.' };
+  }
   if (isOffensiveName(name)) return { ok: false, error: 'Please choose a different name.' };
 
   const rules = game === 'fivecolor' ? blockRules : GAMES[game];

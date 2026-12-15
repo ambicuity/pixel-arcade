@@ -5,13 +5,15 @@ import worker from '../src/index.js';
 import { GAMES, validateSubmission } from '../src/rules.js';
 import { weekOf, previousWeekOf } from '../src/week.js';
 import { ACHIEVEMENTS } from '../../web/achievements.mjs';
-import { HOUSE_PREFIX, houseRows, houseSql } from '../scripts/house-scores.mjs';
+import { HOUSE_PREFIX, houseRows, houseSql, houseWeekRows } from '../scripts/house-scores.mjs';
 import { createFakeD1, createLimiter } from './fake-d1.mjs';
 
 const SITE = 'https://pixel-arcade.riteshrana.engineer';
 const API = 'https://pixel-arcade-api.riteshrana.engineer';
 const NOW = Date.parse('2026-12-15T18:00:00Z'); // a Tuesday
 const BOARDS = [...Object.keys(GAMES), 'fivecolor'];
+const NEXT_MONDAY = Date.parse('2026-12-21T00:05:00Z'); // when the daily job first meets a new week
+const CRON_CTX = { waitUntil() {} };
 
 function seededEnv(now = NOW) {
   const DB = createFakeD1();
@@ -24,9 +26,10 @@ async function get(env, path) {
   return (await res.json()).data;
 }
 
+// House names are reserved, so check each run's score and time under a player name.
 test('every house run is one a real player could post', () => {
-  for (const row of houseRows(NOW)) {
-    const result = validateSubmission({ game: row.game, username: row.username, score: row.score, durationMs: row.durationMs });
+  for (const row of [...houseRows(NOW), ...houseWeekRows(weekOf(NEXT_MONDAY))]) {
+    const result = validateSubmission({ game: row.game, username: 'score_check', score: row.score, durationMs: row.durationMs });
     assert.equal(result.ok, true, `${row.game} ${row.period} ${row.username}: ${result.error}`);
     assert.ok(row.username.startsWith(HOUSE_PREFIX));
   }
@@ -113,4 +116,69 @@ test('seeding twice changes nothing and never overwrites a real player', () => {
   assert.equal(count, houseRows(NOW).length);
   const kept = DB.sqlite.prepare(`SELECT score FROM bests WHERE game='snake' AND period='all' AND username=?`).get(`${HOUSE_PREFIX}Ace`);
   assert.equal(kept.score, 1);
+});
+
+// ---- the daily job that fills each new week ----
+
+const runCron = (env, at) => worker.scheduled({ scheduledTime: at, cron: '5 0 * * *' }, env, CRON_CTX);
+const rowsIn = (env, period) =>
+  env.DB.sqlite.prepare('SELECT game, username, score, duration_ms AS durationMs, created_at AS createdAt FROM bests WHERE period = ?').all(period);
+
+test('players cannot post under a house name', () => {
+  for (const username of ['CPU_Ace', 'cpu_ace', 'Cpu_Newcomer']) {
+    assert.deepEqual(validateSubmission({ game: 'snake', username, score: 5, durationMs: 60000 }),
+      { ok: false, error: 'That name is reserved.' }, username);
+  }
+  assert.equal(validateSubmission({ game: 'snake', username: 'CPUfan', score: 5, durationMs: 60000 }).ok, true);
+});
+
+test('a new week gets ten house runs per board, dated just after it starts', () => {
+  const week = weekOf(NEXT_MONDAY);
+  const rows = houseWeekRows(week);
+  const start = Date.parse(`${week.start}T00:00:00Z`);
+  for (const game of BOARDS) {
+    const board = rows.filter(r => r.game === game);
+    assert.equal(board.length, 10, game);
+    assert.ok(board.every(r => r.period === week.start && r.username.startsWith(HOUSE_PREFIX)));
+    assert.ok(board.every(r => r.createdAt > start && r.createdAt < NEXT_MONDAY), game);
+  }
+  assert.deepEqual(houseWeekRows(week), rows);
+});
+
+test('the daily job fills the new week and leaves every other week alone', async () => {
+  const env = seededEnv();
+  const before = { last: rowsIn(env, previousWeekOf(NOW).start), seeded: rowsIn(env, weekOf(NOW).start) };
+  await runCron(env, NEXT_MONDAY);
+  assert.equal(rowsIn(env, weekOf(NEXT_MONDAY).start).length, 10 * BOARDS.length);
+  assert.deepEqual(rowsIn(env, previousWeekOf(NOW).start), before.last);
+  assert.deepEqual(rowsIn(env, weekOf(NOW).start), before.seeded);
+  const data = await get(env, '/v1/leaderboards?limit=10&period=weekly');
+  assert.ok(data.games.every(g => g.entries.length === 10));
+});
+
+test('running the job again in the same week changes nothing', async () => {
+  const env = seededEnv();
+  await runCron(env, NEXT_MONDAY);
+  const once = rowsIn(env, 'all').concat(rowsIn(env, weekOf(NEXT_MONDAY).start));
+  await runCron(env, NEXT_MONDAY + 86400000);   // Tuesday's run
+  assert.deepEqual(rowsIn(env, 'all').concat(rowsIn(env, weekOf(NEXT_MONDAY).start)), once);
+});
+
+test('house all-time bests keep up with their weekly runs', async () => {
+  const env = seededEnv();
+  await runCron(env, NEXT_MONDAY);
+  const allTime = new Map(rowsIn(env, 'all').map(r => [`${r.game}:${r.username}`, r.score]));
+  for (const run of rowsIn(env, weekOf(NEXT_MONDAY).start)) {
+    assert.ok(allTime.get(`${run.game}:${run.username}`) >= run.score, `${run.game} ${run.username}`);
+  }
+});
+
+test('the job never touches real players', async () => {
+  const env = seededEnv();
+  const week = weekOf(NEXT_MONDAY).start;
+  env.DB.sqlite.prepare(`INSERT INTO bests VALUES ('snake', ?, 'real_player', 2, 5000, ?)`).run(week, NEXT_MONDAY - 60000);
+  env.DB.sqlite.prepare(`INSERT INTO bests VALUES ('snake', 'all', 'real_player', 2, 5000, ?)`).run(NEXT_MONDAY - 60000);
+  await runCron(env, NEXT_MONDAY);
+  const real = env.DB.sqlite.prepare(`SELECT period, score FROM bests WHERE username = 'real_player' ORDER BY period`).all();
+  assert.deepEqual(real.map(r => ({ ...r })), [{ period: week, score: 2 }, { period: 'all', score: 2 }]);
 });

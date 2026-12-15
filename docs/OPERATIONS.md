@@ -99,10 +99,20 @@ house score sits below that game's score badge, so a player who earns the
 badge is above all of them. A real player who beats a house score simply
 ranks above it.
 
-`worker/scripts/house-scores.mjs` generates the rows for the weeks around the
-moment it runs, and `worker/test/house-scores.test.mjs` checks that each one
-is a run the Worker would accept. The SQL never overwrites an existing row.
-Run it again in a later week to fill that week's boards:
+New weeks fill themselves. A cron trigger runs the Worker's `scheduled`
+handler daily at 00:05 UTC (`triggers` in `worker/wrangler.jsonc`). The first
+run in a week writes that week's house runs, dated just after Monday 00:00
+UTC, and raises a house player's all-time best if the new run beats it. Later
+runs that week change nothing, so a missed Monday is covered on Tuesday. The
+code is `worker/src/house.js`; its tests are `worker/test/house-scores.test.mjs`.
+Failures are logged to Workers observability as `house scores failed`.
+
+Names starting with `CPU_` are reserved. The Worker refuses them from
+players, so only the job writes house rows and it never touches a real
+player's row.
+
+`worker/scripts/house-scores.mjs` was the one-off seed for the first two weeks
+and all time. It writes nothing that already exists, so it is safe to rerun:
 
 ```bash
 cd worker
@@ -110,7 +120,8 @@ node scripts/house-scores.mjs > house.sql
 npx wrangler d1 execute pixel-arcade-leaderboard --remote --file=house.sql
 ```
 
-To remove every house player from every board:
+To stop the weekly house runs, remove `triggers` from `wrangler.jsonc` and
+redeploy the Worker. To remove every house player from every board:
 
 ```bash
 npx wrangler d1 execute pixel-arcade-leaderboard --remote \
