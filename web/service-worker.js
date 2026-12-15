@@ -2,7 +2,10 @@
 // Code (HTML/JS/CSS/manifest) is network-first so deploys reach players
 // immediately; media (sounds, images, font) is cache-first. The leaderboard
 // API is cross-origin and never cached here.
-const CACHE = 'pixel-arcade-v4';
+// CI replaces __BUILD__ with the commit id, so every deploy ships a new worker
+// (and a new cache) without a manual version bump. Locally it stays 'dev'.
+const BUILD = '__BUILD__';
+const CACHE = `pixel-arcade-${BUILD.startsWith('__') ? 'dev' : BUILD}`;
 const SOUNDS = ['select','start','pause','resume','win','loss','turn','fruit','wall','paddle','brick',
   'miss','slide','merge','drop','perfect','flap','gate','flag','unflag','reveal','cascade','mine'];
 const CORE = ['/', '/index.html', '/leaderboard/', '/boards.mjs', '/games.css', '/play.mjs', '/games.mjs', '/art.mjs', '/sound.mjs',
@@ -10,8 +13,17 @@ const CORE = ['/', '/index.html', '/leaderboard/', '/boards.mjs', '/games.css', 
   '/upheavtt.ttf', ...SOUNDS.map(name => `/sfx/arcade/${name}.wav`)];
 const CODE = /\.(?:html|mjs|js|css|webmanifest)$|\/$/;
 
+// Cache each file on its own: while a deploy propagates, one file can briefly
+// 404, and with addAll that would fail the whole install and leave players on
+// the previous worker. Anything missed is fetched on demand later.
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const results = await Promise.allSettled(CORE.map(url => cache.add(new Request(url, { cache: 'reload' }))));
+    const failed = CORE.filter((_, i) => results[i].status === 'rejected');
+    if (failed.length) console.warn('[sw] could not precache', failed);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -30,6 +42,7 @@ async function networkFirst(request) {
     if (response.ok) await cache.put(request, response.clone());
     return response;
   } catch (error) {
+    console.warn('[sw] network failed, using cache for', request.url, error);
     const cached = await cache.match(request, { ignoreSearch: true })
       || (request.mode === 'navigate' ? await cache.match('/') : undefined);
     if (cached) return cached;

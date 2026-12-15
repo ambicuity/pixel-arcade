@@ -37,6 +37,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v6
+      - name: Stamp the service worker with this commit
+        run: |
+          sed -i "s/^const BUILD = '__BUILD__';/const BUILD = '${GITHUB_SHA::12}';/" web/service-worker.js
+          grep -q "^const BUILD = '${GITHUB_SHA::12}';" web/service-worker.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web

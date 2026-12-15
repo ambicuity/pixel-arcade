@@ -92,7 +92,8 @@ Site: push to `main`. In the repo settings, **Pages > Source** must be
 **DNS only** (grey cloud) so GitHub can issue the HTTPS certificate. Then
 tick **Enforce HTTPS**.
 
-When you change offline assets, bump `CACHE` in `web/service-worker.js`.
+The deploy workflow stamps `web/service-worker.js` with the commit id, so every
+deploy installs a fresh offline cache; there is no version to bump by hand.
 
 ## Moderation
 

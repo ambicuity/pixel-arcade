@@ -7,6 +7,8 @@ const grid=document.getElementById('boards');
 const status=document.getElementById('boards-status');
 const updated=document.getElementById('boards-updated');
 const refresh=document.getElementById('refresh');
+// During a deploy the CDN can briefly pair this script with an older page,
+// so the tab and week elements are optional: the boards still render.
 const weekInfo=document.getElementById('week-info');
 const tabs=[...document.querySelectorAll('[role=tab]')];
 const PERIODS=['alltime','weekly'];
@@ -57,6 +59,7 @@ function boardCard(game,entries,me,empty) {
 }
 
 function showWeek(week) {
+  if(!weekInfo) return;
   weekInfo.hidden=!week;
   if(!week) return;
   const start=new Date(week.start+'T00:00:00Z').toLocaleDateString([], {day:'numeric',month:'short',timeZone:'UTC'});
@@ -99,7 +102,7 @@ function selectTab(next,{focus=false}={}) {
   }
   // Clear the other period's cards so the two boards are never mixed up.
   grid.replaceChildren();
-  weekInfo.hidden=true;
+  if(weekInfo) weekInfo.hidden=true;
   history.replaceState(null,'',next==='weekly'?'#weekly':location.pathname);
   load();
 }
