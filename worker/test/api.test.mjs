@@ -234,3 +234,85 @@ test('all-games endpoint only allows GET', async () => {
   const res = await worker.fetch(new Request(`${API}/v1/leaderboards`, { method: 'POST' }), makeEnv());
   assert.equal(res.status, 405);
 });
+
+// ---- weekly boards ----
+import { DatabaseSync } from 'node:sqlite';
+import { applyMigrations } from './fake-d1.mjs';
+
+const DAY = 24 * 60 * 60 * 1000;
+const MON = Date.parse('2026-12-14T09:00:00Z');
+
+async function withClock(t, now) {
+  t.mock.timers.enable({ apis: ['Date'], now });
+}
+
+function weeklyBoards(env, query = '') {
+  return worker.fetch(new Request(`${API}/v1/leaderboards?period=weekly${query}`, { headers: { Origin: SITE } }), env);
+}
+
+test('weekly board keeps this week\'s best even when lower than the all-time best', async t => {
+  const env = makeEnv();
+  await withClock(t, MON - 3 * DAY);                               // last week (Friday)
+  await submit(env, run({ username: 'amy', score: 50, durationMs: 60000 }));
+  t.mock.timers.setTime(MON + DAY);                                 // this week (Tuesday)
+  const res = await (await submit(env, run({ username: 'amy', score: 20, durationMs: 60000 }))).json();
+  assert.equal(res.data.isPersonalBest, false);
+  assert.equal(res.data.rank, 1);
+  assert.deepEqual(res.data.weekly, { rank: 1, isPersonalBest: true, best: { score: 20, durationMs: 60000 } });
+
+  const all = await (await allBoards(env)).json();
+  const week = await (await weeklyBoards(env)).json();
+  assert.equal(all.data.period, 'alltime');
+  assert.equal(all.data.games[0].entries[0].score, 50);
+  assert.equal(week.data.period, 'weekly');
+  assert.deepEqual(week.data.week, { start: '2026-12-14', resetsAt: '2026-12-21T00:00:00.000Z' });
+  assert.equal(week.data.games[0].entries[0].score, 20);
+});
+
+test('weekly board starts empty again after Monday 00:00 UTC', async t => {
+  const env = makeEnv();
+  await withClock(t, MON);
+  await submit(env, run({ username: 'amy' }));
+  t.mock.timers.setTime(MON + 7 * DAY);
+  const week = await (await weeklyBoards(env)).json();
+  assert.equal(week.data.week.start, '2026-12-21');
+  assert.ok(week.data.games.every(g => g.entries.length === 0));
+  const all = await (await allBoards(env)).json();
+  assert.equal(all.data.games[0].entries.length, 1);
+});
+
+test('single-game board supports the weekly period', async t => {
+  const env = makeEnv();
+  await withClock(t, MON - DAY);
+  await submit(env, run({ username: 'old', score: 90, durationMs: 60000 }));
+  t.mock.timers.setTime(MON);
+  await submit(env, run({ username: 'new', score: 10, durationMs: 60000 }));
+  const week = await (await board(env, 'snake', '?period=weekly')).json();
+  assert.deepEqual(week.data.entries.map(e => e.username), ['new']);
+  assert.equal(week.data.week.start, '2026-12-14');
+  const all = await (await board(env, 'snake')).json();
+  assert.deepEqual(all.data.entries.map(e => e.username), ['old', 'new']);
+});
+
+test('rejects an unknown period', async () => {
+  const res = await allBoards(makeEnv(), '?period=yearly');
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /period/);
+});
+
+test('migration keeps existing scores and files them under their week', () => {
+  const sqlite = new DatabaseSync(':memory:');
+  applyMigrations(sqlite, '0001_create_scores.sql');
+  sqlite.prepare('INSERT INTO scores VALUES (?, ?, ?, ?, ?)').run('snake', 'amy', 40, 60000, Date.parse('2026-12-20T23:00:00Z'));
+  sqlite.prepare('INSERT INTO scores VALUES (?, ?, ?, ?, ?)').run('mines', 'ben', 71, 50000, Date.parse('2026-12-21T01:00:00Z'));
+  applyMigrations(sqlite);
+  const rows = sqlite.prepare('SELECT game, period, username, score FROM bests ORDER BY game, period').all().map(r => ({ ...r }));
+  assert.deepEqual(rows, [
+    { game: 'mines', period: '2026-12-21', username: 'ben', score: 71 },
+    { game: 'mines', period: 'all', username: 'ben', score: 71 },
+    { game: 'snake', period: '2026-12-14', username: 'amy', score: 40 },
+    { game: 'snake', period: 'all', username: 'amy', score: 40 }
+  ]);
+  const tables = sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='scores'").all();
+  assert.equal(tables.length, 0);
+});

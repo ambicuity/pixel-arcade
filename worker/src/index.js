@@ -1,14 +1,16 @@
 // Pixel Arcade leaderboard API (Cloudflare Worker + D1).
 //
 //   GET  /health                      -> liveness check
-//   GET  /v1/leaderboard/:game?limit=  -> top scores for one game
-//   GET  /v1/leaderboards?limit=       -> top scores for every game
+//   GET  /v1/leaderboard/:game?limit=&period=  -> top scores for one game
+//   GET  /v1/leaderboards?limit=&period=       -> top scores for every game
+//        period: alltime (default) or weekly (Monday 00:00 UTC reset)
 //   POST /v1/scores                    -> record a run {game, username, score, durationMs}
 //
 // Every JSON response uses the envelope {success, data, error}.
 
-import { GAMES, isGame, parseLimit, validateSubmission } from './rules.js';
-import { recordScore, topScores, topScoresAll } from './store.js';
+import { GAMES, isGame, parseLimit, parsePeriod, validateSubmission } from './rules.js';
+import { ALL_TIME, recordScore, topScores, topScoresAll } from './store.js';
+import { weekOf } from './week.js';
 
 const MAX_BODY_BYTES = 1024;
 
@@ -61,17 +63,30 @@ async function isRateLimited(env, request) {
   return !success;
 }
 
+// Reads ?period= and ?limit=; returns null when the period is invalid.
+function boardQuery(url) {
+  const period = parsePeriod(url.searchParams.get('period'));
+  if (!period) return null;
+  const limit = parseLimit(url.searchParams.get('limit'));
+  if (period === 'alltime') return { period, key: ALL_TIME, limit, extra: {} };
+  const week = weekOf(Date.now());
+  return { period, key: week.start, limit, extra: { week } };
+}
+const BAD_PERIOD = 'period must be alltime or weekly.';
+
 async function handleLeaderboard(env, url, game, cors) {
   if (!isGame(game)) return fail(404, 'Unknown game.', cors);
-  const limit = parseLimit(url.searchParams.get('limit'));
-  const entries = await topScores(env.DB, game, limit);
-  return ok({ game, entries }, cors);
+  const query = boardQuery(url);
+  if (!query) return fail(400, BAD_PERIOD, cors);
+  const entries = await topScores(env.DB, game, query.key, query.limit);
+  return ok({ game, period: query.period, ...query.extra, entries }, cors);
 }
 
 async function handleAllLeaderboards(env, url, cors) {
-  const limit = parseLimit(url.searchParams.get('limit'));
-  const games = await topScoresAll(env.DB, Object.keys(GAMES), limit);
-  return ok({ games }, cors);
+  const query = boardQuery(url);
+  if (!query) return fail(400, BAD_PERIOD, cors);
+  const games = await topScoresAll(env.DB, Object.keys(GAMES), query.key, query.limit);
+  return ok({ period: query.period, ...query.extra, games }, cors);
 }
 
 async function handleSubmit(env, request, cors) {
@@ -87,7 +102,8 @@ async function handleSubmit(env, request, cors) {
   if (error) return fail(400, error, cors);
   const result = validateSubmission(body);
   if (!result.ok) return fail(400, result.error, cors);
-  const saved = await recordScore(env.DB, result.value, Date.now());
+  const now = Date.now();
+  const saved = await recordScore(env.DB, result.value, now, weekOf(now).start);
   return ok({ game: result.value.game, username: result.value.username, ...saved }, cors);
 }
 

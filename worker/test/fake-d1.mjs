@@ -1,13 +1,21 @@
 // Minimal in-memory stand-in for the D1 binding, backed by node:sqlite,
 // so the Worker's real SQL runs in tests with no extra dependencies.
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
-const MIGRATION = new URL('../migrations/0001_create_scores.sql', import.meta.url);
+const MIGRATIONS = new URL('../migrations/', import.meta.url);
 
-export function createFakeD1() {
-  const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(readFileSync(MIGRATION, 'utf8'));
+// Applies migrations in order, like `wrangler d1 migrations apply`.
+// `upTo` stops after the named file, to test a migration against old data.
+export function applyMigrations(sqlite, upTo) {
+  for (const file of readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).sort()) {
+    sqlite.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
+    if (file === upTo) return;
+  }
+}
+
+export function createFakeD1(sqlite = new DatabaseSync(':memory:'), { migrate = true } = {}) {
+  if (migrate) applyMigrations(sqlite);
   const statement = (sql, params = []) => ({
     bind: (...values) => statement(sql, values),
     all: async () => ({ results: sqlite.prepare(sql).all(...params).map(row => ({ ...row })) }),
@@ -20,7 +28,20 @@ export function createFakeD1() {
       return { success: true, meta: { changes: Number(info.changes) } };
     }
   });
-  return { prepare: sql => statement(sql), sqlite };
+  // D1 runs a batch in one transaction.
+  const batch = async statements => {
+    sqlite.exec('BEGIN');
+    try {
+      const results = [];
+      for (const st of statements) results.push(await st.run());
+      sqlite.exec('COMMIT');
+      return results;
+    } catch (error) {
+      sqlite.exec('ROLLBACK');
+      throw error;
+    }
+  };
+  return { prepare: sql => statement(sql), batch, sqlite };
 }
 
 export function createLimiter(allowed = Infinity) {

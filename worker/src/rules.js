@@ -28,6 +28,14 @@ export function isGame(id) {
   return typeof id === 'string' && Object.hasOwn(GAMES, id);
 }
 
+export const PERIODS = Object.freeze(['alltime', 'weekly']);
+
+// Returns 'alltime' (the default), 'weekly', or null for anything else.
+export function parsePeriod(raw) {
+  if (raw === null || raw === '') return 'alltime';
+  return PERIODS.includes(raw) ? raw : null;
+}
+
 export function parseLimit(raw) {
   if (raw === null || raw === '') return DEFAULT_LIMIT;
   const n = Number(raw);

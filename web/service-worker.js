@@ -2,7 +2,7 @@
 // Code (HTML/JS/CSS/manifest) is network-first so deploys reach players
 // immediately; media (sounds, images, font) is cache-first. The leaderboard
 // API is cross-origin and never cached here.
-const CACHE = 'pixel-arcade-v3';
+const CACHE = 'pixel-arcade-v4';
 const SOUNDS = ['select','start','pause','resume','win','loss','turn','fruit','wall','paddle','brick',
   'miss','slide','merge','drop','perfect','flap','gate','flag','unflag','reveal','cascade','mine'];
 const CORE = ['/', '/index.html', '/leaderboard/', '/boards.mjs', '/games.css', '/play.mjs', '/games.mjs', '/art.mjs', '/sound.mjs',

@@ -26,12 +26,15 @@ async function request(path, options = {}) {
   return body.data;
 }
 
-export function fetchTop(game, limit = 10) {
-  return request(`/v1/leaderboard/${encodeURIComponent(game)}?limit=${limit}`);
+// period: 'alltime' (default) or 'weekly'.
+const periodParam = period => (period === 'weekly' ? '&period=weekly' : '');
+
+export function fetchTop(game, limit = 10, period = 'alltime') {
+  return request(`/v1/leaderboard/${encodeURIComponent(game)}?limit=${limit}${periodParam(period)}`);
 }
 
-export function fetchAll(limit = 10) {
-  return request(`/v1/leaderboards?limit=${limit}`);
+export function fetchAll(limit = 10, period = 'alltime') {
+  return request(`/v1/leaderboards?limit=${limit}${periodParam(period)}`);
 }
 
 export function submitScore({ game, username, score, durationMs }) {
@@ -52,4 +55,21 @@ export function formatDuration(ms) {
 // Mines ranks ties by clear time, so its board shows the time too.
 export function formatScore(game, { score, durationMs }) {
   return game === 'mines' ? `${score} · ${formatDuration(durationMs)}` : String(score);
+}
+
+// "Resets in 5d 14h" / "Resets in 2h 30m" / "Resets in 1m".
+export function formatResetsIn(resetsAt, now = Date.now()) {
+  const minutes = Math.ceil((Date.parse(resetsAt) - now) / 60000);
+  if (!(minutes > 0)) return 'Resetting now';
+  const days = Math.floor(minutes / 1440), hours = Math.floor((minutes % 1440) / 60), mins = minutes % 60;
+  if (days) return `Resets in ${days}d ${hours}h`;
+  if (hours) return `Resets in ${hours}h ${mins}m`;
+  return `Resets in ${mins}m`;
+}
+
+// The message shown after posting a run, from the API's submit response.
+export function describeSaved({ rank, isPersonalBest, best, weekly }) {
+  if (isPersonalBest) return weekly ? `Saved! #${rank} all-time · #${weekly.rank} this week.` : `Saved! #${rank} all-time.`;
+  if (weekly?.isPersonalBest) return `Best this week! #${weekly.rank} this week · all-time best ${best.score} stays at #${rank}.`;
+  return `Your best of ${best.score} stays at #${rank}` + (weekly ? ` (#${weekly.rank} this week).` : '.');
 }

@@ -1,7 +1,7 @@
 import {configure,prepare,cue,silence} from './sound.mjs';
 import {catalog,create,act,tick} from './games.mjs';
 import {paint,thumbnail} from './art.mjs';
-import {fetchTop,submitScore,formatScore,NAME_PATTERN} from './leaderboard.mjs';
+import {fetchTop,submitScore,formatScore,describeSaved,NAME_PATTERN} from './leaderboard.mjs';
 import {isOffensiveName} from './username-filter.mjs';
 
 const byId=id=>document.getElementById(id);
@@ -151,9 +151,7 @@ form.onsubmit=async e=>{
     save('name',username);
     if(state!==current) return; // A new run started while saving.
     form.hidden=true;
-    submitStatus.textContent=result.isPersonalBest
-      ?'Saved! You are #'+result.rank+'.'
-      :'Your best of '+result.best.score+' stays at #'+result.rank+'.';
+    submitStatus.textContent=describeSaved(result);
     loadRanks(run.game);
   } catch(error) {
     if(state===current) submitStatus.textContent=error.message;

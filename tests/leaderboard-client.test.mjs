@@ -66,3 +66,34 @@ test('formatScore shows Mines with its clear time', async () => {
   assert.equal(formatScore('snake', { score: 42, durationMs: 1000 }), '42');
   assert.equal(formatScore('mines', { score: 71, durationMs: 83000 }), '71 · 1:23');
 });
+
+test('fetchAll and fetchTop pass the weekly period', async t => {
+  const calls = mockFetch(t, () => reply(200, { success: true, data: {}, error: null }));
+  const { fetchAll: all, fetchTop: top } = await import('../web/leaderboard.mjs');
+  await all(10, 'weekly');
+  await top('mines', 10, 'weekly');
+  assert.equal(calls[0].url, `${API_BASE}/v1/leaderboards?limit=10&period=weekly`);
+  assert.equal(calls[1].url, `${API_BASE}/v1/leaderboard/mines?limit=10&period=weekly`);
+});
+
+test('formatResetsIn counts down to the weekly reset', async () => {
+  const { formatResetsIn } = await import('../web/leaderboard.mjs');
+  const reset = '2026-12-21T00:00:00.000Z';
+  const now = iso => Date.parse(iso);
+  assert.equal(formatResetsIn(reset, now('2026-12-15T10:00:00Z')), 'Resets in 5d 14h');
+  assert.equal(formatResetsIn(reset, now('2026-12-20T21:30:00Z')), 'Resets in 2h 30m');
+  assert.equal(formatResetsIn(reset, now('2026-12-20T23:59:30Z')), 'Resets in 1m');
+  assert.equal(formatResetsIn(reset, now('2026-12-21T00:00:01Z')), 'Resetting now');
+});
+
+test('describeSaved reports all-time and weekly standing', async () => {
+  const { describeSaved } = await import('../web/leaderboard.mjs');
+  const weekly = (rank, isPersonalBest) => ({ rank, isPersonalBest, best: { score: 9, durationMs: 1 } });
+  assert.equal(describeSaved({ rank: 4, isPersonalBest: true, best: { score: 9 }, weekly: weekly(1, true) }),
+    'Saved! #4 all-time · #1 this week.');
+  assert.equal(describeSaved({ rank: 4, isPersonalBest: false, best: { score: 30 }, weekly: weekly(2, true) }),
+    'Best this week! #2 this week · all-time best 30 stays at #4.');
+  assert.equal(describeSaved({ rank: 4, isPersonalBest: false, best: { score: 30 }, weekly: weekly(3, false) }),
+    'Your best of 30 stays at #4 (#3 this week).');
+  assert.equal(describeSaved({ rank: 2, isPersonalBest: true, best: { score: 9 } }), 'Saved! #2 all-time.');
+});

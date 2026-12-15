@@ -47,12 +47,17 @@ node --test "tests/*.test.mjs" "worker/test/*.test.mjs"
 
 Every response is `{success, data, error}`.
 
+Weekly boards run Monday 00:00 UTC to the next Monday 00:00 UTC (`worker/src/week.js`).
+The `bests` table holds one row per game, period and player, where period is `all` or
+the week's Monday date. Past weeks stay in the table; they are small, and could feed a
+"last week's winners" view later.
+
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/health` | Liveness. |
-| GET | `/v1/leaderboard/:game?limit=10` | Top runs (max 50), ordered by score, then shorter play time, then earliest. |
-| GET | `/v1/leaderboards?limit=10` | Top runs for all six games in one call (one SQL query), used by `/leaderboard/`. |
-| POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps each player's best run per game. |
+| GET | `/v1/leaderboard/:game?limit=10&period=alltime` | Top runs (max 50), ordered by score, then shorter play time, then earliest. `period=weekly` gives this week's board. |
+| GET | `/v1/leaderboards?limit=10&period=alltime` | Top runs for all six games in one call (one SQL query), used by `/leaderboard/`. Weekly responses add `week: {start, resetsAt}`. |
+| POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps each player's best run per game, all-time and for the current week. Returns all-time `rank` plus `weekly: {rank, isPersonalBest, best}`. |
 
 Server-side protection:
 
@@ -95,10 +100,10 @@ When you change offline assets, bump `CACHE` in `web/service-worker.js`.
 cd worker
 # inspect
 wrangler d1 execute pixel-arcade-leaderboard --remote \
-  --command "SELECT * FROM scores WHERE game='snake' ORDER BY score DESC LIMIT 20"
-# remove a player
+  --command "SELECT * FROM bests WHERE game='snake' AND period='all' ORDER BY score DESC LIMIT 20"
+# remove a player from every board (all-time and weekly)
 wrangler d1 execute pixel-arcade-leaderboard --remote \
-  --command "DELETE FROM scores WHERE username='bad_name'"
+  --command "DELETE FROM bests WHERE username='bad_name'"
 ```
 
 ## Costs
