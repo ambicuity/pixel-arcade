@@ -99,15 +99,63 @@ headline.setAttribute('aria-label','Top badges');
 headline.hidden=true;
 title.after(headline);
 
+// Tooltips on the header pills use the same .badge-tip styles as the lists:
+// shown on hover and keyboard focus, hoverable, closed with Escape until the
+// pointer or focus leaves, and the trigger's aria-describedby.
+let tipCount=0;
+function attachTip(item,trigger,box) {
+  const tip=el('div','badge-tip');
+  tip.id='profile-tip-'+(++tipCount);
+  tip.setAttribute('role','tooltip');
+  tip.append(box);
+  item.classList.add('has-tip');
+  item.append(tip);
+  trigger.setAttribute('aria-describedby',tip.id);
+  const restore=()=>item.classList.remove('tip-off');
+  item.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||item.classList.contains('tip-off')) return;
+    item.classList.add('tip-off');
+    e.stopPropagation();
+  });
+  item.addEventListener('mouseleave',restore);
+  item.addEventListener('focusout',restore);
+  // Keep the tooltip on screen; the arrow keeps pointing at the pill.
+  const place=()=>{
+    tip.style.setProperty('--tip-shift','0px');
+    const rect=tip.firstChild.getBoundingClientRect(), margin=8;
+    const shift=rect.left<margin?margin-rect.left:rect.right>innerWidth-margin?innerWidth-margin-rect.right:0;
+    tip.style.setProperty('--tip-shift',Math.round(shift)+'px');
+  };
+  item.addEventListener('mouseenter',place);
+  item.addEventListener('focusin',place);
+}
+
+function tipBox(title,rows) {
+  const box=el('div','badge-tip__box');
+  box.append(el('strong','badge-tip__title',title),...rows);
+  return box;
+}
+
+function badgeRow(badge) {
+  const row=el('div','badge-tip__row');
+  const icon=el('span','badge-tip__icon',badge.icon);
+  icon.setAttribute('aria-hidden','true');
+  row.append(icon,el('span','badge-tip__name',badge.name));
+  return row;
+}
+
 function showHeadline(list) {
   const {shown,hidden}=showcase(list.filter(b=>b.earned).map(b=>b.id),{limit:HEADER_BADGES});
   headline.hidden=!shown.length;
   const pills=shown.map(b=>{
     const pill=el('li','profile-headline__badge');
-    pill.title=b.description;
+    const label=el('span','profile-headline__label');
+    label.tabIndex=0;
     const icon=el('span',null,b.icon);
     icon.setAttribute('aria-hidden','true');
-    pill.append(icon,document.createTextNode(' '+b.name));
+    label.append(icon,document.createTextNode(' '+b.name));
+    pill.append(label);
+    attachTip(pill,label,tipBox(b.name,[el('p','badge-tip__text',b.description)]));
     return pill;
   });
   if(hidden.length&&badges) {
@@ -117,6 +165,7 @@ function showHeadline(list) {
     more.addEventListener('click',()=>badges.scrollIntoView({behavior:'smooth',block:'start'}));
     const item=el('li');
     item.append(more);
+    attachTip(item,more,tipBox('More badges',hidden.map(badgeRow)));
     pills.push(item);
   }
   headline.replaceChildren(...pills);

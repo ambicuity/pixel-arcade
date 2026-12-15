@@ -251,7 +251,7 @@ header:has(#back[hidden]){justify-content:flex-end}
 
 /* Badge pills under the player's name on profiles */
 .profile-headline{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:-8px auto 16px;padding:0}
-.profile-headline__badge{display:flex;align-items:center;gap:7px;padding:4px 12px;border:2px solid #ffd767;border-radius:999px;background:#1a2a4a;color:#ffda52;font-size:15px;box-shadow:0 3px #041432}
+.profile-headline__badge{display:flex;align-items:center;gap:7px;cursor:default;padding:4px 12px;border:2px solid #ffd767;border-radius:999px;background:#1a2a4a;color:#ffda52;font-size:15px;box-shadow:0 3px #041432}
 .profile-headline__more{min-height:32px;padding:3px 12px;border-radius:999px;font-size:14px}
 @media(max-width:420px){.profile-headline__badge{font-size:13px;padding:3px 9px}}
 
@@ -275,3 +275,10 @@ li.has-tip.tip-off .badge-tip{display:none}
 .board-card__list .badge-tip{left:calc(3ch + 8px);transform:none}
 #ranks-list .badge-tip__box::after,.board-card__list .badge-tip__box::after{left:22px;margin-left:0}
 #ranks-list .badge-tip span,.board-card__list .badge-tip span{overflow:visible}
+/* Profile header pills: the tooltip opens below the pill (the name is above)
+   and is shifted on screen by --tip-shift (set in JS). */
+.profile-headline .badge-tip{bottom:auto;top:100%;padding:8px 0 0;transform:translateX(calc(-50% + var(--tip-shift,0px)))}
+.profile-headline .badge-tip__box::after{bottom:auto;top:1px;border:7px solid transparent;border-top:0;border-bottom-color:#ffd767;margin-left:calc(-7px - var(--tip-shift,0px))}
+.profile-headline__label{display:flex;align-items:center;gap:7px;border-radius:999px;outline-offset:6px}
+.profile-headline__label:focus-visible{outline:2px solid #fff}
+.badge-tip__text{margin:0;max-width:none;font-size:13px;line-height:1.35;color:#c1eaff;text-align:left}
