@@ -2,8 +2,9 @@
 
 # Pixel Arcade
 
-Seven pixel-art games (Pixel Blocks, Snake, Breaker, Merge, Stack, Wings and Mines) with
-online leaderboards.
+Seven pixel-art games (Pixel Blocks, Snake, Breaker, Merge, Stack, Wings and
+Mines) with online all-time and weekly leaderboards, player profiles and
+achievement badges. Free to play, no account needed, and it works offline.
 
 - Site: https://pixel-arcade.riteshrana.engineer (GitHub Pages, `web/`)
 - API: https://pixel-arcade-api.riteshrana.engineer (Cloudflare Worker + D1, `worker/`)
@@ -14,115 +15,135 @@ browser ──static files──▶ GitHub Pages (web/)
    └──fetch──▶ Cloudflare Worker (worker/) ──▶ D1 database "pixel-arcade-leaderboard"
 ```
 
-## Pixel Blocks
-
-Publish the Worker before Pages. Classic uses the existing `classic` board
-and 5 Colors uses the separate `fivecolor` board inside the game. Rapid is
-unranked. The main arcade still lists seven games. Old `/#classic` links
-redirect to `/index-pixel-block.html`.
-
-The bundled game calls `blockFetch` in `web/block-scores.js` for its legacy
-score routes and sends the active game timer in milliseconds. Keep these
-hooks when updating the bundle. The standalone snapshot is not deployed.
-
-## Layout
-
-| Path | What |
+| Doc | Read it when |
 |---|---|
-| `web/` | The static site. No build step; ES modules served as-is. |
-| `web/leaderboard.mjs` | Leaderboard API client (`API_BASE` switches to `127.0.0.1:8787` on localhost). |
-| `web/leaderboard/`, `web/boards.mjs` | The all-games leaderboard page at `/leaderboard/`. |
-| `worker/src/` | Worker: routing/CORS (`index.js`), validation (`rules.js`), SQL (`store.js`). |
-| `worker/migrations/` | D1 schema. |
-| `tests/`, `worker/test/` | `node:test` suites (games, client, API with an in-memory SQLite D1). |
-| `.github/workflows/pages.yml` | Runs tests, then deploys `web/` to Pages on push to `main`. |
+| This README | you want to run, test or call the API |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | you change the code: module map, adding a game, rules that keep deploys safe |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | you deploy, roll back, moderate names or check the live site |
+
+## The games
+
+| Game | Board id | Controls |
+|---|---|---|
+| Pixel Blocks | `classic` (Classic mode), `fivecolor` (5 Colors mode) | Arrows move, Up rotates, Down drops |
+| Snake | `snake` | Arrow keys or swipe |
+| Breaker | `breaker` | Arrows or drag |
+| Merge | `merge` | Arrow keys or swipe |
+| Stack | `stack` | Tap or Space |
+| Wings | `wings` | Tap or Space to flap |
+| Mines | `mines` | Tap to reveal; Flag or right-click to mark |
+
+Pixel Blocks runs on its own page, `/index-pixel-block.html`. Old `/#classic`
+links redirect there. Its Classic mode posts to the `classic` board and its
+5 Colors mode to a separate `fivecolor` board. Rapid mode is unranked. The
+arcade home, the leaderboard page and the profiles show only the seven main
+boards, so `fivecolor` appears only inside Pixel Blocks.
+
+The six other games run inside `/` and are chosen by the URL hash (`/#snake`).
 
 ## Local development
 
-Node 22.13+ and Wrangler.
+You need Node 22.13 or newer (the Worker tests use `node:sqlite`) and Wrangler.
 
 ```bash
 cd worker
 cp .dev.vars.example .dev.vars   # local allowed origins
-npm run migrate:local      # create the local D1 tables
-npm run dev                # API on http://127.0.0.1:8787
+npm run migrate:local            # create the local D1 tables
+npm run dev                      # API on http://127.0.0.1:8787
 # second terminal, from the repo root:
 python3 -m http.server 8000 --directory web   # open http://localhost:8000
 ```
 
-Tests (no install needed):
+On `localhost` and `127.0.0.1`, `web/leaderboard.mjs` sends API calls to
+`http://127.0.0.1:8787` instead of production.
+
+## Tests
+
+No install is needed:
 
 ```bash
 node --test "tests/*.test.mjs" "worker/test/*.test.mjs"
 ```
 
+| Suite | Covers |
+|---|---|
+| `tests/games.test.mjs` | the rules of the arcade games |
+| `tests/leaderboard-client.test.mjs` | the API client in `web/leaderboard.mjs` |
+| `tests/achievements.test.mjs`, `tests/winners.test.mjs` | badges and weekly winners |
+| `tests/username-filter.test.mjs` | the offensive-name filter |
+| `tests/tabs.test.mjs` | the All time / This week tabs |
+| `worker/test/api.test.mjs` | every API route, against an in-memory SQLite D1 (`fake-d1.mjs`) |
+| `worker/test/week.test.mjs` | the Monday 00:00 UTC week boundaries |
+
+CI runs the same command on every push and pull request (Node 24), and deploys
+only if it passes.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `web/` | The static site. No build step; ES modules are served as they are. |
+| `web/index.html`, `web/play.mjs`, `web/games.mjs`, `web/art.mjs`, `web/sound.mjs` | The arcade home and the six hash-routed games. |
+| `web/index-pixel-block.html`, `web/pixelblocks.min.js`, `web/arcade.js` | Pixel Blocks. |
+| `web/block-scores.js` | Adapts Pixel Blocks' score requests (`/scores`, `/submit`, `/gameover`) to the Worker API. |
+| `web/leaderboard.mjs` | The API client. |
+| `web/leaderboard/`, `web/boards.mjs` | The all-games leaderboard page at `/leaderboard/`. |
+| `web/player/`, `web/profile.mjs` | Player profiles at `/player/#name`. |
+| `web/achievements.mjs`, `web/name-badges.mjs`, `web/winners.mjs` | Badges and weekly winners. Shared with the Worker. |
+| `web/username-filter.mjs` | The offensive-name filter. Shared with the Worker. |
+| `web/service-worker.js` | The offline cache. CI stamps it with the commit id. |
+| `worker/src/` | The Worker: routing and CORS (`index.js`), validation (`rules.js`), SQL (`store.js`), weeks (`week.js`). |
+| `worker/migrations/` | The D1 schema. |
+| `.github/workflows/pages.yml` | Runs the tests, then deploys `web/` to Pages on a push to `main`. |
+
 ## API
 
-Every response is `{success, data, error}`.
+Base URL: `https://pixel-arcade-api.riteshrana.engineer`. Every response is
+JSON in the envelope `{success, data, error}`.
 
-Weekly boards run Monday 00:00 UTC to the next Monday 00:00 UTC (`worker/src/week.js`).
-The `bests` table holds one row per game, period and player, where period is `all` or
-the week's Monday date. Past weeks stay in the table; they are small, and could feed a
-"last week's winners" view later.
-
-| Method | Path | Notes |
+| Method | Path | Returns |
 |---|---|---|
-| GET | `/health` | Liveness. |
-| GET | `/v1/leaderboard/:game?limit=10&period=alltime` | Top runs (max 50), ordered by score, then shorter play time, then earliest. `period=weekly` gives this week's board. |
-| GET | `/v1/leaderboards?limit=10&period=alltime` | Top runs for all seven games in one call (one SQL query), used by `/leaderboard/`. `period=weekly` or `lastweek` responses add `week: {start, resetsAt}` (for last week, `resetsAt` is when it ended). |
-| `GET /v1/players/:name` | A player's best score and rank in every game, all time and this week: `{username, week, stats: {weeksPlayed, weeklyWins}, games: [{game, allTime, weekly}]}` (entries are `null` when not played; `weeklyWins` counts finished weeks only). Profile achievement badges are worked out from this response in `web/achievements.mjs`. Names match case-insensitively; 404 when the player has no scores. |
-| `GET /v1/badges?names=a,b,c` | Earned achievement ids for up to 60 players (case-insensitive, duplicates count once): `{players: [{username, badges}]}`; unknown names are left out. Used for the badges next to names on the leaderboard page and in each game's Top 10. |
-| POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps each player's best run per game, all-time and for the current week. Returns all-time `rank` plus `weekly: {rank, isPersonalBest, best}`. |
+| GET | `/health` | `{status: "ok"}` |
+| GET | `/v1/leaderboard/:game?limit=10&period=alltime` | The top runs for one board (`limit` up to 50). `:game` is one of the seven ids or `fivecolor`. |
+| GET | `/v1/leaderboards?limit=10&period=alltime` | The top runs for all seven main boards in one query. Used by `/leaderboard/`. |
+| GET | `/v1/players/:name` | A player's best score and rank in each game, all time and this week: `{username, week, stats: {weeksPlayed, weeklyWins}, games: [{game, allTime, weekly}]}`. An entry is `null` for a game not played, and `weeklyWins` counts finished weeks only. 404 if the player has no scores. |
+| GET | `/v1/badges?names=a,b,c` | Earned achievement ids for up to 60 players: `{players: [{username, badges}]}`. Unknown names are left out. |
+| POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps the player's best run, all time and for this week. Returns the all-time `rank` plus `weekly: {rank, isPersonalBest, best}`. |
 
-Server-side protection:
+`period` is `alltime` (the default), `weekly` or `lastweek`. Weekly and
+last-week responses add `week: {start, resetsAt}`; for last week, `resetsAt`
+is when that week ended. Weeks run from Monday 00:00 UTC to the next Monday
+00:00 UTC (`worker/src/week.js`).
 
-- CORS and submissions limited to `ALLOWED_ORIGINS` (the production site).
-- 10 submissions per IP per minute (Workers rate-limiting binding).
-- Names: 3-20 of `A-Z a-z 0-9 _ -`, case-insensitive unique, a few reserved words blocked.
-- Offensive names are refused by `web/username-filter.mjs`, which the page and the
-  Worker share. It catches digit swaps (`sh1t`), separators (`f_u_c_k`) and stretched
-  letters (`fuuuck`), and lets ordinary words like Scunthorpe, classic and Dickens through.
-  **After editing it, redeploy the Worker as well as pushing the site.** Add any new
-  wrong blocks or misses to `tests/username-filter.test.mjs`.
-- Scores capped at what each game allows, and rejected if the play time is
+Runs are ranked by score, then shorter play time, then earliest run. Player
+names match case-insensitively everywhere.
+
+### Storage
+
+The `bests` table holds one row per game, period and player. `period` is `all`
+or the Monday (`YYYY-MM-DD`, UTC) that starts the week. A run updates both its
+`all` row and its week's row. Past weeks stay in the table because they feed
+last week's winners and the `weeklyWins` count.
+
+### Server-side protection
+
+- CORS and submissions are limited to `ALLOWED_ORIGINS` (the production site).
+- 10 submissions per IP per minute (the Workers rate-limiting binding).
+- Names are 3-20 characters of `A-Z a-z 0-9 _ -`, unique regardless of case,
+  with a few reserved words blocked.
+- `web/username-filter.mjs` refuses offensive names. The page and the Worker
+  share it. It catches digit swaps (`sh1t`), separators (`f_u_c_k`) and
+  stretched letters (`fuuuck`), and lets ordinary words like Scunthorpe,
+  classic and Dickens through.
+- Scores are capped at what each game allows, and refused if the play time is
   impossibly short for the score (`worker/src/rules.js`).
-- 1 KB body limit, parameterized SQL, generic 500 messages, errors logged to Workers observability.
+- 1 KB body limit, parameterized SQL, generic 500 messages. Errors are logged
+  to Workers observability.
 
 Scores are reported by the browser, so a determined player can still forge a
-plausible score. The checks above stop impossible values and casual abuse.
-
-## Deploying
-
-Worker (first time, then after Worker changes):
-
-```bash
-cd worker
-npm run migrate:remote
-npm run deploy
-```
-
-Site: push to `main`. In the repo settings, **Pages > Source** must be
-**GitHub Actions**, and the custom domain is `pixel-arcade.riteshrana.engineer`
-(`web/CNAME`). DNS (Cloudflare): `CNAME pixel-arcade -> <github-user>.github.io`,
-**DNS only** (grey cloud) so GitHub can issue the HTTPS certificate. Then
-tick **Enforce HTTPS**.
-
-The deploy workflow stamps `web/service-worker.js` with the commit id, so every
-deploy installs a fresh offline cache; there is no version to bump by hand.
-
-## Moderation
-
-```bash
-cd worker
-# inspect
-wrangler d1 execute pixel-arcade-leaderboard --remote \
-  --command "SELECT * FROM bests WHERE game='snake' AND period='all' ORDER BY score DESC LIMIT 20"
-# remove a player from every board (all-time and weekly)
-wrangler d1 execute pixel-arcade-leaderboard --remote \
-  --command "DELETE FROM bests WHERE username='bad_name'"
-```
+plausible score. The checks stop impossible values and casual abuse.
 
 ## Costs
 
-Free tiers cover this comfortably: GitHub Pages (public repo), Workers
-(100k requests/day), D1 (5 GB, 5M reads and 100k writes per day).
+The free tiers cover this comfortably: GitHub Pages (public repo), Workers
+(100k requests a day) and D1 (5 GB, 5M reads and 100k writes a day).
