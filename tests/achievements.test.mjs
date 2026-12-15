@@ -129,3 +129,27 @@ test('a game card shows its score badge and the rank badge it earns', async () =
   assert.deepEqual(await cardBadges(bests, 'mines'), ['· mines_clear: Best: 30 of 71 · 41 to go']);
   assert.deepEqual(await cardBadges(bests, 'wings'), ['· wings_25: Not played yet']);
 });
+
+// ---- Weekly Winner progress on a game card's "This week" row ----
+
+function weeklyProfile(weekly, stats) {
+  const p = profileWith({ snake: best(40, 3) }, stats);
+  return { ...p, games: p.games.map(g => (g.game in weekly ? { ...g, weekly: weekly[g.game] } : g)) };
+}
+
+test('the This week row shows how close the player is to winning the week', async () => {
+  const { weeklyBadge } = await import('../web/achievements.mjs');
+  const leading = weeklyBadge(weeklyProfile({ snake: best(30, 1) }), 'snake', NAMES);
+  assert.equal(leading.badge.id, 'weekly_winner');
+  assert.equal(leading.leading, true);
+  assert.deepEqual(leading.lines, ['#1 this week in Snake', 'Stay #1 until Mon 00:00 UTC to earn it']);
+
+  const chasing = weeklyBadge(weeklyProfile({ snake: best(12, 3) }), 'snake', NAMES);
+  assert.equal(chasing.leading, false);
+  assert.deepEqual(chasing.lines, ['#3 this week in Snake', 'Reach #1 by Mon 00:00 UTC to earn it']);
+
+  const again = weeklyBadge(weeklyProfile({ snake: best(30, 1) }, { weeksPlayed: 3, weeklyWins: 2 }), 'snake', NAMES);
+  assert.deepEqual(again.lines, ['#1 this week in Snake', 'Stay #1 until Mon 00:00 UTC to win another week']);
+
+  assert.equal(weeklyBadge(weeklyProfile({}), 'snake', NAMES), null);   // no run this week
+});

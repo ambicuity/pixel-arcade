@@ -213,6 +213,35 @@ function addGameCardBadges(cards,games,profile) {
     }));
     card.querySelector('.board-card__head').after(row);
   });
+  addWeeklyBadges(cards,games,profile);
+}
+
+// On each card's "This week" row: a Weekly Winner icon (highlighted while the
+// player leads the week) with a tooltip on what it takes to win the week. It
+// replaces the plain trophy before a weekly #1 rank.
+function addWeeklyBadges(cards,games,profile) {
+  const forWeek=achievementsModule.weeklyBadge;
+  if(typeof forWeek!=='function') return;
+  cards.forEach((card,i)=>{
+    const info=forWeek(profile,games[i].game,GAME_NAMES);
+    const rank=card.querySelectorAll('.profile-card__row')[1]?.querySelector('.profile-card__rank');
+    if(!info||!rank) return;
+    const {badge,leading,lines}=info;
+    rank.textContent=rank.textContent.replace(/^🏆 /,'');
+    const list=el('ul','profile-card__badges profile-card__badges--inline');
+    list.setAttribute('aria-label','This week');
+    const item=el('li','card-badge'+(leading?' earned':''));
+    const icon=el('span','card-badge__icon',badge.icon);
+    icon.tabIndex=0;
+    icon.setAttribute('role','img');
+    icon.setAttribute('aria-label',badge.name+(leading?': leading this week':': not leading this week'));
+    item.append(icon);
+    attachTip(item,icon,tipBox(badge.name,lines.map(line=>el('p','badge-tip__text',line))));
+    list.append(item);
+    const end=el('span','profile-card__end');
+    rank.replaceWith(end);
+    end.append(list,rank);
+  });
 }
 
 function showBadges(data,games) {

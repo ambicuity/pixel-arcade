@@ -131,3 +131,23 @@ export function gameBadges(profile, gameId, names) {
   if (rankBadge) list.push({ badge: rankBadge, earned: true, lines: [`#${rank} all time in ${names[gameId]}`] });
   return list;
 }
+
+/**
+ * Weekly Winner progress for one game's "This week" row on the profile:
+ * {badge, leading, lines}, or null when the player has no run this week.
+ */
+export function weeklyBadge(profile, gameId, names) {
+  const weekly = profile.games.find(g => g.game === gameId)?.weekly;
+  if (!weekly) return null;
+  const badge = ACHIEVEMENTS.find(a => a.id === 'weekly_winner');
+  const leading = weekly.rank === 1;
+  const goal = (profile.stats?.weeklyWins ?? 0) > 0 ? 'win another week' : 'earn it';
+  return {
+    badge,
+    leading,
+    lines: [
+      `#${weekly.rank} this week in ${names[gameId]}`,
+      leading ? `Stay #1 until Mon 00:00 UTC to ${goal}` : `Reach #1 by Mon 00:00 UTC to ${goal}`
+    ]
+  };
+}
