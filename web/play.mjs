@@ -75,7 +75,7 @@ async function winnersBanner() {
     }));
     byId('winners-banner-range').textContent=formatWeekRange(week.start);
     banner.hidden=false;
-    rankBadges.decorate(list,()=>true,{exclude:WINNERS_EXCLUDE});
+    rankBadges.decorate(list,()=>true,{exclude:WINNERS_EXCLUDE,tooltip:true});
   } catch(error) {
     console.warn('Last week\'s winners unavailable',error);
   }

@@ -66,3 +66,11 @@ test('showcase can leave out more badges for a list where everyone has them', as
   assert.deepEqual(showcase(ids, { exclude: ['weekly_winner'] }).shown.map(b => b.id), ['champion', 'explorer', 'regular']);
   assert.deepEqual(showcase(ids, { limit: 1 }).hidden.map(b => b.id), ['weekly_winner', 'explorer', 'regular', 'snake_50']);
 });
+
+test('showcase with no limit lists every notable badge in showcase order', async () => {
+  const { showcase } = await import('../web/achievements.mjs');
+  const ids = ['first_post', 'mines_clear', 'weekly_winner', 'champion', 'top_10', 'regular'];
+  const { shown, hidden } = showcase(ids, { limit: Infinity });
+  assert.deepEqual(shown.map(b => b.id), ['champion', 'weekly_winner', 'regular', 'mines_clear']);
+  assert.deepEqual(hidden, []);
+});

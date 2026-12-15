@@ -254,3 +254,14 @@ header:has(#back[hidden]){justify-content:flex-end}
 .profile-headline__badge{display:flex;align-items:center;gap:7px;padding:4px 12px;border:2px solid #ffd767;border-radius:999px;background:#1a2a4a;color:#ffda52;font-size:15px;box-shadow:0 3px #041432}
 .profile-headline__more{min-height:32px;padding:3px 12px;border-radius:999px;font-size:14px}
 @media(max-width:420px){.profile-headline__badge{font-size:13px;padding:3px 9px}}
+
+/* Badge tooltip on the home page winners banner */
+.winners-banner__list li.has-tip{position:relative}
+.badge-tip{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:8px;z-index:5;white-space:normal;text-align:left}
+.winners-banner__list li.has-tip:hover .badge-tip,.winners-banner__list li.has-tip:focus-within .badge-tip{display:block}
+.winners-banner__list li.has-tip.tip-off .badge-tip{display:none}
+.badge-tip__box{min-width:170px;max-width:240px;padding:8px 12px;border:2px solid #ffd767;border-radius:6px;background:#0b1a38;box-shadow:0 4px #041432;color:#c1eaff;font-size:14px}
+.badge-tip__box::after{content:"";position:absolute;left:50%;bottom:1px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#ffd767}
+.badge-tip__title{display:block;color:#ffda52;font-size:13px;margin-bottom:4px}
+.badge-tip__row{display:flex;align-items:center;gap:8px;padding:2px 0}
+.badge-tip__icon{width:20px;text-align:center}

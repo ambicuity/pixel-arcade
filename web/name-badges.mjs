@@ -19,11 +19,57 @@ export function badgeSlot(name) {
   return slot;
 }
 
-function fill(slot,ids,exclude) {
+let tipCount=0;
+
+// Dismissed with Escape until the pointer or focus leaves (WCAG 1.4.13).
+function dismissible(item) {
+  if(item.dataset.tipReady) return;
+  item.dataset.tipReady='1';
+  item.addEventListener('keydown',e=>{if(e.key==='Escape') item.classList.add('tip-off');});
+  const restore=()=>item.classList.remove('tip-off');
+  item.addEventListener('mouseleave',restore);
+  item.addEventListener('focusout',restore);
+}
+
+// A tooltip on the slot's list item naming every notable badge, including any
+// left out of the icons. It shows on hover and keyboard focus, and the item's
+// link points to it with aria-describedby.
+function tooltip(slot,ids) {
+  const item=slot.closest('li');
+  if(!item) return false;
+  item.querySelector('.badge-tip')?.remove();
+  const link=item.querySelector('a');
+  const {shown}=showcase(ids,{limit:Infinity});
+  if(!shown.length) {
+    link?.removeAttribute('aria-describedby');
+    return false;
+  }
+  const tip=el('div','badge-tip');
+  tip.id='badge-tip-'+(++tipCount);
+  tip.setAttribute('role','tooltip');
+  const box=el('div','badge-tip__box');
+  box.append(el('strong','badge-tip__title','Badges'));
+  for(const badge of shown) {
+    const row=el('div','badge-tip__row');
+    const icon=el('span','badge-tip__icon',badge.icon);
+    icon.setAttribute('aria-hidden','true');
+    row.append(icon,el('span','badge-tip__name',badge.name));
+    box.append(row);
+  }
+  tip.append(box);
+  item.append(tip);
+  item.classList.add('has-tip');
+  link?.setAttribute('aria-describedby',tip.id);
+  dismissible(item);
+  return true;
+}
+
+function fill(slot,ids,exclude,withTooltip) {
+  const hasTip=withTooltip&&tooltip(slot,ids);
   const {shown,hidden}=showcase(ids,{exclude});
   if(!shown.length) return slot.replaceChildren();
   const names=[...shown,...hidden].map(b=>b.name).join(', ');
-  slot.title=names;
+  if(!hasTip) slot.title=names; // The tooltip already names them.
   slot.setAttribute('role','img');
   slot.setAttribute('aria-label','Badges: '+names);
   slot.replaceChildren(...shown.map(b=>el('span','name-badges__icon',b.icon)),
@@ -34,13 +80,14 @@ function fill(slot,ids,exclude) {
  * Remembers each player's badges until clear(), so switching lists asks only
  * for names it has not seen. decorate(root, isCurrent, {exclude}) fills the
  * slots under root unless isCurrent() says a newer list has replaced it
- * meanwhile; exclude names badges not worth showing in that list.
+ * meanwhile; exclude names badges not worth showing in that list, and
+ * tooltip adds a badge tooltip to each slot's list item.
  */
 export function createBadgeLoader() {
   let cache=new Map();
   return {
     clear() {cache=new Map();},
-    async decorate(root,isCurrent=()=>true,{exclude=[]}={}) {
+    async decorate(root,isCurrent=()=>true,{exclude=[],tooltip:withTooltip=false}={}) {
       const slots=[...root.querySelectorAll('.name-badges')];
       const missing=[...new Set(slots.map(s=>s.dataset.player))].filter(n=>!cache.has(n));
       try {
@@ -54,7 +101,7 @@ export function createBadgeLoader() {
         return;
       }
       if(!isCurrent()) return;
-      for(const slot of slots) fill(slot,cache.get(slot.dataset.player)||[],exclude);
+      for(const slot of slots) fill(slot,cache.get(slot.dataset.player)||[],exclude,withTooltip);
     }
   };
 }
