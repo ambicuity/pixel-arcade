@@ -60,6 +60,39 @@ export async function topScoresAll(db, gameIds, period, limit) {
   return gameIds.map(game => ({ game, entries: byGame.get(game) }));
 }
 
+// One player's rows on the all-time and current weekly boards, with each
+// row's rank among everyone on that board. Usernames match case-insensitively
+// (the column is COLLATE NOCASE).
+const PLAYER_SQL = `
+  SELECT game, period, username, score, durationMs, createdAt, position AS rank
+  FROM (
+    SELECT game, period, username, score, duration_ms AS durationMs, created_at AS createdAt,
+      ROW_NUMBER() OVER (PARTITION BY game, period ORDER BY ${ORDER}) AS position
+    FROM bests
+    WHERE period IN (?1, ?2)
+  )
+  WHERE username = ?3 COLLATE NOCASE`;
+
+/**
+ * A player's bests in every game in gameIds, or null when they have none.
+ * @returns {Promise<null | {username: string, games: Array<{game: string, allTime: object|null, weekly: object|null}>}>}
+ */
+export async function playerBests(db, username, gameIds, week) {
+  const { results } = await db.prepare(PLAYER_SQL).bind(ALL_TIME, week, username).all();
+  if (!results.length) return null;
+  const pick = (game, period) => {
+    const row = results.find(r => r.game === game && r.period === period);
+    return row ? { score: row.score, durationMs: row.durationMs, rank: row.rank, createdAt: row.createdAt } : null;
+  };
+  // The all-time row keeps the name as first saved (upserts never rewrite it).
+  const named = gameIds.map(game => results.find(r => r.game === game && r.period === ALL_TIME)).find(Boolean)
+    || results[0];
+  return {
+    username: named.username,
+    games: gameIds.map(game => ({ game, allTime: pick(game, ALL_TIME), weekly: pick(game, week) }))
+  };
+}
+
 async function standing(db, entry, period) {
   const { game, username, score, durationMs } = entry;
   const best = await db.prepare(BEST_SQL).bind(game, period, username).first();

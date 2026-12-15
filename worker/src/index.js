@@ -5,12 +5,13 @@
 //   GET  /v1/leaderboards?limit=&period=       -> top scores for every game
 //        period: alltime (default), weekly (Monday 00:00 UTC reset) or lastweek
 //        (the finished week before; its resetsAt is when it ended)
+//   GET  /v1/players/:name             -> a player's all-time and weekly bests and ranks
 //   POST /v1/scores                    -> record a run {game, username, score, durationMs}
 //
 // Every JSON response uses the envelope {success, data, error}.
 
-import { GAMES, isGame, parseLimit, parsePeriod, validateSubmission } from './rules.js';
-import { ALL_TIME, recordScore, topScores, topScoresAll } from './store.js';
+import { GAMES, USERNAME_PATTERN, isGame, parseLimit, parsePeriod, validateSubmission } from './rules.js';
+import { ALL_TIME, playerBests, recordScore, topScores, topScoresAll } from './store.js';
 import { previousWeekOf, weekOf } from './week.js';
 
 const MAX_BODY_BYTES = 1024;
@@ -90,6 +91,20 @@ async function handleAllLeaderboards(env, url, cors) {
   return ok({ period: query.period, ...query.extra, games }, cors);
 }
 
+async function handlePlayer(env, rawName, cors) {
+  let name;
+  try {
+    name = decodeURIComponent(rawName);
+  } catch {
+    name = '';
+  }
+  if (!USERNAME_PATTERN.test(name)) return fail(400, 'Not a valid player name.', cors);
+  const week = weekOf(Date.now());
+  const found = await playerBests(env.DB, name, Object.keys(GAMES), week.start);
+  if (!found) return fail(404, 'No scores for that player yet.', cors);
+  return ok({ ...found, week }, cors);
+}
+
 async function handleSubmit(env, request, cors) {
   // Browsers always send Origin on cross-site POSTs; only accept our own site.
   if (!cors['Access-Control-Allow-Origin']) return fail(403, 'Origin not allowed.', cors);
@@ -124,6 +139,11 @@ async function route(request, env, cors) {
   if (pathname === '/v1/leaderboards') {
     if (method !== 'GET') return fail(405, 'Method not allowed.', cors);
     return handleAllLeaderboards(env, url, cors);
+  }
+  const player = pathname.match(/^\/v1\/players\/([^/]+)$/);
+  if (player) {
+    if (method !== 'GET') return fail(405, 'Method not allowed.', cors);
+    return handlePlayer(env, player[1], cors);
   }
   if (pathname === '/v1/scores') {
     if (method !== 'POST') return fail(405, 'Method not allowed.', cors);

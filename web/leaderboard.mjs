@@ -83,3 +83,13 @@ export function formatWeekRange(start, locale) {
   const sameMonth = first.getUTCMonth() === last.getUTCMonth();
   return `${first.toLocaleDateString(locale, monthDay)} – ${last.toLocaleDateString(locale, sameMonth ? day : monthDay)}`;
 }
+
+// A player's bests and ranks in every game: {username, week, games:[{game, allTime, weekly}]}.
+export async function fetchPlayer(name) {
+  return request(`/v1/players/${encodeURIComponent(name)}`);
+}
+
+// Link to a player's profile page.
+export function profileHref(name) {
+  return `/player/#${encodeURIComponent(name)}`;
+}

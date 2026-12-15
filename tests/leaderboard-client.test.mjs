@@ -111,3 +111,11 @@ test('formatWeekRange names the Monday-Sunday span', async () => {
   assert.equal(formatWeekRange('2026-11-30', 'en-US'), 'Nov 30 – Dec 6');
   assert.equal(formatWeekRange('2026-12-28', 'en-US'), 'Dec 28 – Jan 3');
 });
+
+test('fetchPlayer encodes the name and profileHref builds the page link', async t => {
+  const calls = mockFetch(t, () => reply(200, { success: true, data: { username: 'a_b' }, error: null }));
+  const { fetchPlayer, profileHref } = await import('../web/leaderboard.mjs');
+  assert.deepEqual(await fetchPlayer('a_b'), { username: 'a_b' });
+  assert.equal(calls[0].url, `${API_BASE}/v1/players/a_b`);
+  assert.equal(profileHref('Ace-1'), '/player/#Ace-1');
+});

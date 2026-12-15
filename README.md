@@ -57,6 +57,7 @@ the week's Monday date. Past weeks stay in the table; they are small, and could 
 | GET | `/health` | Liveness. |
 | GET | `/v1/leaderboard/:game?limit=10&period=alltime` | Top runs (max 50), ordered by score, then shorter play time, then earliest. `period=weekly` gives this week's board. |
 | GET | `/v1/leaderboards?limit=10&period=alltime` | Top runs for all six games in one call (one SQL query), used by `/leaderboard/`. `period=weekly` or `lastweek` responses add `week: {start, resetsAt}` (for last week, `resetsAt` is when it ended). |
+| `GET /v1/players/:name` | A player's best score and rank in every game, all time and this week: `{username, week, games: [{game, allTime, weekly}]}` (entries are `null` when not played). Names match case-insensitively; 404 when the player has no scores. |
 | POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps each player's best run per game, all-time and for the current week. Returns all-time `rank` plus `weekly: {rank, isPersonalBest, best}`. |
 
 Server-side protection:

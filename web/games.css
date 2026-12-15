@@ -133,6 +133,8 @@ header:has(#back[hidden]){justify-content:flex-end}
 .board-card__list li.me{color:#ffda52}
 .board-card__empty{color:#9dcdfc;font-size:16px;margin:10px 0 4px;text-align:center}
 .boards-link{margin:22px auto 0;width:max-content;font-size:20px}
+.library-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
+.library-links .boards-link{margin:0}
 .ranks-all{display:block;margin:10px auto 0;width:max-content;min-height:40px;font-size:15px;padding:4px 12px}
 @media(max-width:900px){#boards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){#boards{grid-template-columns:1fr}}
@@ -184,3 +186,31 @@ header:has(#back[hidden]){justify-content:flex-end}
 .winners-banner__list li.me{border-color:#ffda52;color:#ffda52}
 .winners-banner__link{min-height:36px;padding:3px 12px;font-size:15px}
 @media(max-width:800px){.winners-banner{margin:-6px 0 16px}.winners-banner__title{font-size:17px}.winners-banner__list li{font-size:14px}}
+
+/* Player names that link to profiles */
+/* Every <a> is drawn as a button site-wide; these are plain text links. */
+.player-link,.winners-banner__list a{display:block;background:none;border:0;border-radius:0;box-shadow:none;padding:0;min-height:0;color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.winner__name .player-link{display:inline}
+.player-link:hover,.player-link:focus-visible,.winners-banner__list a:hover,.winners-banner__list a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+
+/* Player profile page */
+.profile-page header a{min-height:40px}
+.profile-find{display:flex;justify-content:center;gap:8px;margin:-6px auto 14px;max-width:420px}
+.profile-find input{flex:1;min-width:0;min-height:44px;padding:4px 12px;font:inherit;font-size:18px;border:2px solid #5582bd;border-radius:6px;background:#061633;color:#fff}
+.profile-find button{min-height:44px;font-size:18px}
+#profile-status{min-height:1.2em;color:#c1eaff;font-size:17px}
+#profile-status:empty{display:none}
+.profile-summary{font-size:17px;color:#ffda52;margin:0 auto 14px;max-width:none}
+#profile-title span{overflow-wrap:anywhere}
+.profile-games{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:left}
+.profile-card{background:#091b3cf2;border:2px solid #5582bd;border-radius:6px;padding:12px 14px;box-shadow:inset 0 3px #ffffff16,0 4px #041432}
+.profile-card.unplayed{opacity:.75}
+.profile-card h2{font-size:26px;margin:0}
+.profile-card__row{display:grid;grid-template-columns:9ch 1fr auto;gap:8px;align-items:baseline;padding:5px 2px;border-bottom:1px solid #1d3d6e;font-size:17px}
+.profile-card__row:last-child{border-bottom:0}
+.profile-card__label{color:#9dcdfc;font-size:15px}
+.profile-card__rank{color:#c1eaff}
+.profile-card__rank.first{color:#ffda52}
+.profile-card__none{grid-column:2 / -1;color:#6f8fb8;font-size:15px}
+@media(max-width:900px){.profile-games{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.profile-games{grid-template-columns:1fr}}

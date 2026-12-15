@@ -1,7 +1,7 @@
 import {configure,prepare,cue,silence} from './sound.mjs';
 import {catalog,create,act,tick} from './games.mjs';
 import {paint,thumbnail} from './art.mjs';
-import {fetchTop,submitScore,formatScore,formatResetsIn,formatWeekRange,describeSaved,NAME_PATTERN} from './leaderboard.mjs';
+import {fetchTop,submitScore,formatScore,formatResetsIn,formatWeekRange,describeSaved,NAME_PATTERN,profileHref} from './leaderboard.mjs';
 import {periodTabs} from './tabs.mjs';
 import {loadLastWeekWinners} from './winners.mjs';
 import {isOffensiveName} from './username-filter.mjs';
@@ -58,7 +58,8 @@ async function winnersBanner() {
     list.replaceChildren(...winners.map(({game,entry})=>{
       const chip=document.createElement('li');
       if(entry.username.toLowerCase()===me) chip.className='me';
-      const name=document.createElement('strong'), who=document.createElement('span');
+      const name=document.createElement('strong'), who=document.createElement('a');
+      who.href=profileHref(entry.username);
       name.textContent=catalog[game][0];
       who.textContent=entry.username+' · '+formatScore(game,entry);
       who.title=entry.username;
@@ -72,7 +73,17 @@ async function winnersBanner() {
   }
 }
 
+// "My scores" link in the library once this browser has posted under a name.
+function showMyProfileLink() {
+  const link=byId('my-profile');
+  if(!link) return; // Older cached page without the link.
+  const name=get('name')||'';
+  link.hidden=!NAME_PATTERN.test(name);
+  if(!link.hidden) link.href=profileHref(name);
+}
+
 function library() {
+  showMyProfileLink();
   const cards=byId('cards');
   cards.replaceChildren();
   for(const id of Object.keys(catalog)) {
@@ -169,7 +180,9 @@ function renderRanks(id,entries) {
   ranksList.replaceChildren(...entries.map(entry=>{
     const item=document.createElement('li');
     if(entry.username.toLowerCase()===me) item.className='me';
-    const rank=document.createElement('span'), who=document.createElement('span'), pts=document.createElement('span');
+    const rank=document.createElement('span'), who=document.createElement('a'), pts=document.createElement('span');
+    who.href=profileHref(entry.username);
+    who.className='player-link';
     rank.textContent=entry.rank+'.';
     who.textContent=entry.username;
     pts.textContent=formatScore(id,entry);

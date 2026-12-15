@@ -1,7 +1,7 @@
 // The all-games leaderboard page (/leaderboard/).
 import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
-import {fetchAll,formatScore,formatResetsIn,formatWeekRange} from './leaderboard.mjs';
+import {fetchAll,formatScore,formatResetsIn,formatWeekRange,profileHref} from './leaderboard.mjs';
 import {periodTabs} from './tabs.mjs';
 import {loadLastWeekWinners} from './winners.mjs';
 
@@ -23,6 +23,12 @@ let request=0;
 
 function myName() {
   try {return (localStorage.getItem('px.name')||'').toLowerCase();} catch {return '';}
+}
+
+function playerLink(name,className) {
+  const link=el('a',className||'player-link',name);
+  link.href=profileHref(name);
+  return link;
 }
 
 function el(tag,className,text) {
@@ -57,7 +63,7 @@ function boardCard(game,entries,me,empty) {
   const list=el('ol','board-card__list');
   for(const entry of entries) {
     const item=el('li',entry.username.toLowerCase()===me?'me':'');
-    item.append(el('span',null,entry.rank+'.'),el('span',null,entry.username),el('span',null,formatScore(game,entry)));
+    item.append(el('span',null,entry.rank+'.'),playerLink(entry.username),el('span',null,formatScore(game,entry)));
     list.append(item);
   }
   card.append(list);
@@ -106,7 +112,7 @@ function winnerTile(game,entry,me) {
   if(entry) {
     const who=el('span','winner__name');
     who.title=entry.username; // full name when the tile truncates it
-    who.append(el('span','winner__trophy','🏆'),document.createTextNode(' '+entry.username));
+    who.append(el('span','winner__trophy','🏆'),document.createTextNode(' '),playerLink(entry.username));
     who.firstChild.setAttribute('aria-hidden','true');
     text.append(who,el('small',null,formatScore(game,entry)));
   } else {

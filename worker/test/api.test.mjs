@@ -345,3 +345,59 @@ test('the error message lists every period', async () => {
   const res = await allBoards(makeEnv(), '?period=monthly');
   assert.equal((await res.json()).error, 'period must be alltime, weekly or lastweek.');
 });
+
+// ---- player profiles ----
+
+function profile(env, name) {
+  return worker.fetch(new Request(`${API}/v1/players/${name}`, { headers: { Origin: SITE } }), env);
+}
+
+test('a profile lists every game with all-time and weekly bests and ranks', async t => {
+  const env = makeEnv();
+  await withClock(t, MON - 3 * DAY);                                   // last week
+  await submit(env, run({ username: 'Amy_Pix', score: 50, durationMs: 60000 }));
+  await submit(env, run({ username: 'bob', score: 70, durationMs: 60000 }));
+  t.mock.timers.setTime(MON + DAY);                                    // this week
+  await submit(env, run({ username: 'amy_pix', score: 20, durationMs: 60000 }));
+  await submit(env, run({ game: 'mines', username: 'amy_pix', score: 71, durationMs: 40000 }));
+
+  const res = await profile(env, 'AMY_PIX');                           // any casing finds the player
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  assert.equal(data.username, 'Amy_Pix');                              // as first saved
+  assert.deepEqual(data.week, { start: '2026-12-14', resetsAt: '2026-12-21T00:00:00.000Z' });
+  assert.deepEqual(data.games.map(g => g.game), Object.keys(GAMES));
+  const snake = data.games.find(g => g.game === 'snake');
+  assert.deepEqual(
+    { a: [snake.allTime.score, snake.allTime.rank], w: [snake.weekly.score, snake.weekly.rank] },
+    { a: [50, 2], w: [20, 1] });
+  const mines = data.games.find(g => g.game === 'mines');
+  assert.deepEqual([mines.allTime.score, mines.allTime.durationMs, mines.allTime.rank], [71, 40000, 1]);
+  const breaker = data.games.find(g => g.game === 'breaker');
+  assert.equal(breaker.allTime, null);
+  assert.equal(breaker.weekly, null);
+});
+
+test('a player with an all-time best but no run this week has a null weekly entry', async t => {
+  const env = makeEnv();
+  await withClock(t, MON - 3 * DAY);
+  await submit(env, run({ username: 'oldtimer' }));
+  t.mock.timers.setTime(MON + DAY);
+  const { data } = await (await profile(env, 'oldtimer')).json();
+  const snake = data.games.find(g => g.game === 'snake');
+  assert.equal(snake.allTime.rank, 1);
+  assert.equal(snake.weekly, null);
+});
+
+test('unknown players get 404 and invalid names get 400', async () => {
+  const env = makeEnv();
+  const missing = await profile(env, 'nobody_here');
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).error, 'No scores for that player yet.');
+  for (const bad of ['ab', 'has%20space', 'x'.repeat(21), '%3Cscript%3E']) {
+    const res = await profile(env, bad);
+    assert.equal(res.status, 400, bad);
+  }
+  const post = await worker.fetch(new Request(`${API}/v1/players/someone`, { method: 'POST', headers: { Origin: SITE } }), env);
+  assert.equal(post.status, 405);
+});
