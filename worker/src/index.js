@@ -8,17 +8,19 @@
 //        (the finished week before; its resetsAt is when it ended)
 //   GET  /v1/players/:name             -> a player's all-time and weekly bests and ranks,
 //                                         plus stats {weeksPlayed, weeklyWins}
-//   GET  /v1/badges?names=a,b,c        -> earned achievement ids for up to 60 players
+//   GET  /v1/badges?names=a,b,c        -> earned achievement ids for up to 70 players (one per board row)
 //   POST /v1/scores                    -> record a run {game, username, score, durationMs}
 //
 // Every JSON response uses the envelope {success, data, error}.
 
-import { GAMES, USERNAME_PATTERN, isGame, parseLimit, parsePeriod, validateSubmission } from './rules.js';
+import { DEFAULT_LIMIT, GAMES, USERNAME_PATTERN, isGame, parseLimit, parsePeriod, validateSubmission } from './rules.js';
 import { ALL_TIME, playerBests, playersSummary, recordScore, topScores, topScoresAll } from './store.js';
 import { achievementsFor } from '../../web/achievements.mjs';
-
-const MAX_BADGE_NAMES = 60; // six boards of ten
 import { previousWeekOf, weekOf } from './week.js';
+
+// The leaderboard page asks for every name on its boards in one call:
+// one board per game, DEFAULT_LIMIT names each.
+const MAX_BADGE_NAMES = Object.keys(GAMES).length * DEFAULT_LIMIT;
 
 const MAX_BODY_BYTES = 1024;
 
@@ -51,10 +53,11 @@ const fail = (status, error, cors) => json(status, { success: false, data: null,
 async function readJson(request) {
   const declared = Number(request.headers.get('Content-Length'));
   if (declared > MAX_BODY_BYTES) return { error: 'Request body is too large.' };
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) return { error: 'Request body is too large.' };
+  // Content-Length can be absent or wrong, so measure the bytes actually sent.
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > MAX_BODY_BYTES) return { error: 'Request body is too large.' };
   try {
-    return { body: JSON.parse(text) };
+    return { body: JSON.parse(new TextDecoder().decode(bytes)) };
   } catch {
     return { error: 'Request body must be valid JSON.' };
   }
@@ -115,7 +118,7 @@ async function handleBadges(env, url, cors) {
   const raw = (url.searchParams.get('names') || '').split(',').map(n => n.trim()).filter(Boolean);
   const seen = new Set();
   const names = raw.filter(n => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
-  if (!names.length || names.length > MAX_BADGE_NAMES) return fail(400, 'Ask for 1 to 60 player names.', cors);
+  if (!names.length || names.length > MAX_BADGE_NAMES) return fail(400, `Ask for 1 to ${MAX_BADGE_NAMES} player names.`, cors);
   if (!names.every(n => USERNAME_PATTERN.test(n))) return fail(400, 'Not a valid player name.', cors);
   const players = await playersSummary(env.DB, names, Object.keys(GAMES), weekOf(Date.now()).start);
   const badges = players.map(player => ({

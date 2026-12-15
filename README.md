@@ -107,7 +107,7 @@ JSON in the envelope `{success, data, error}`.
 | GET | `/v1/leaderboard/:game?limit=10&period=alltime` | The top runs for one board (`limit` up to 50). `:game` is one of the seven ids or `fivecolor`. |
 | GET | `/v1/leaderboards?limit=10&period=alltime` | The top runs for all seven main boards in one query. Used by `/leaderboard/`. |
 | GET | `/v1/players/:name` | A player's best score and rank in each game, all time and this week: `{username, week, stats: {weeksPlayed, weeklyWins}, games: [{game, allTime, weekly}]}`. An entry is `null` for a game not played, and `weeklyWins` counts finished weeks only. 404 if the player has no scores. |
-| GET | `/v1/badges?names=a,b,c` | Earned achievement ids for up to 60 players: `{players: [{username, badges}]}`. Unknown names are left out. |
+| GET | `/v1/badges?names=a,b,c` | Earned achievement ids for up to 70 players (ten per board): `{players: [{username, badges}]}`. Unknown names are left out. |
 | POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps the player's best run, all time and for this week. Returns the all-time `rank` plus `weekly: {rank, isPersonalBest, best}`. |
 
 `period` is `alltime` (the default), `weekly` or `lastweek`. Weekly and
@@ -137,7 +137,7 @@ last week's winners and the `weeklyWins` count.
   classic and Dickens through.
 - Scores are capped at what each game allows, and refused if the play time is
   impossibly short for the score (`worker/src/rules.js`).
-- 1 KB body limit, parameterized SQL, generic 500 messages. Errors are logged
+- 1 KB body limit (counted in bytes), parameterized SQL, generic 500 messages. Errors are logged
   to Workers observability.
 
 Scores are reported by the browser, so a determined player can still forge a

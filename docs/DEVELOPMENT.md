@@ -94,12 +94,10 @@ A new game id has to appear in each of these places:
 Then deploy the Worker before pushing the site, so the new board exists when
 the first run is posted.
 
-**Known issue:** `MAX_BADGE_NAMES` in `worker/src/index.js` (60) was sized
-for six boards of ten. The leaderboard page sends every unique name on its
-seven boards in one `fetchBadges` call, which can be up to 70 names. Past 60
-the Worker answers 400 and no badges appear. Raise the limit (and deploy the
-Worker), or split the request, before the boards fill up. Check it again
-whenever you add a board.
+The `/v1/badges` limit in `worker/src/index.js` grows with the game list:
+one board per game, ten names each (70 with seven games). The leaderboard page
+asks for every name on its boards in one call, so a new game raises the limit
+automatically. If you show more than ten names per board, raise it there too.
 
 ## Pixel Blocks
 

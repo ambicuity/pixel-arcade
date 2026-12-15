@@ -189,6 +189,15 @@ test('rejects oversized bodies by Content-Length before reading', async () => {
   assert.equal(res.status, 400);
 });
 
+test('measures the body limit in bytes, not characters', async () => {
+  // 600 two-byte characters: under 1024 characters but over 1024 bytes.
+  const body = JSON.stringify({ ...run(), pad: 'é'.repeat(600) });
+  assert.ok(body.length < 1024 && new TextEncoder().encode(body).length > 1024);
+  const res = await submit(makeEnv(), body);
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'Request body is too large.');
+});
+
 test('rejects offensive usernames on the server', async () => {
   for (const username of ['fuck_you', 'sh1thead', 'n1gger']) {
     assert.deepEqual(validateSubmission(run({ username })), { ok: false, error: 'Please choose a different name.' }, username);
@@ -449,12 +458,20 @@ test('badges rejects missing, invalid or too many names', async () => {
   const env = makeEnv();
   assert.equal((await badgesFor(env, '')).status, 400);
   assert.equal((await badgesFor(env, 'ok_name,bad%20name')).status, 400);
-  const many = Array.from({ length: 61 }, (_, i) => `player_${i}`).join(',');
+  const many = Array.from({ length: 71 }, (_, i) => `player_${i}`).join(',');
   const res = await badgesFor(env, many);
   assert.equal(res.status, 400);
-  assert.equal((await res.json()).error, 'Ask for 1 to 60 player names.');
-  const dupes = Array.from({ length: 70 }, () => 'same_name').join(',');  // duplicates count once
+  assert.equal((await res.json()).error, 'Ask for 1 to 70 player names.');
+  const dupes = Array.from({ length: 80 }, () => 'same_name').join(',');  // duplicates count once
   assert.equal((await badgesFor(env, dupes)).status, 200);
+});
+
+test('badges accepts every name the leaderboard page can show: seven boards of ten', async () => {
+  const env = makeEnv();
+  const names = Array.from({ length: 70 }, (_, i) => `player_${i}`).join(',');
+  const res = await badgesFor(env, names);
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).data.players, []);
 });
 
 test('Pixel Blocks keeps Classic and 5 Colors scores separate and Rapid unranked', async () => {
