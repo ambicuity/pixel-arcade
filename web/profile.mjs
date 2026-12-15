@@ -4,7 +4,9 @@
 import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
 import {fetchPlayer,formatScore,formatResetsIn,NAME_PATTERN,profileHref} from './leaderboard.mjs';
-import {achievementsFor} from './achievements.mjs';
+import {achievementsFor,showcase} from './achievements.mjs';
+
+const HEADER_BADGES=4;
 
 const byId=id=>document.getElementById(id);
 const title=byId('profile-title');
@@ -89,9 +91,41 @@ function badgeItem(badge) {
   return item;
 }
 
+// Badge pills under the player's name, built here so the page markup needs no
+// change. "+N more" scrolls to the Achievements section; it is a button
+// because the hash names the player.
+const headline=el('ul','profile-headline');
+headline.setAttribute('aria-label','Top badges');
+headline.hidden=true;
+title.after(headline);
+
+function showHeadline(list) {
+  const {shown,hidden}=showcase(list.filter(b=>b.earned).map(b=>b.id),{limit:HEADER_BADGES});
+  headline.hidden=!shown.length;
+  const pills=shown.map(b=>{
+    const pill=el('li','profile-headline__badge');
+    pill.title=b.description;
+    const icon=el('span',null,b.icon);
+    icon.setAttribute('aria-hidden','true');
+    pill.append(icon,document.createTextNode(' '+b.name));
+    return pill;
+  });
+  if(hidden.length&&badges) {
+    const more=el('button','profile-headline__more','+'+hidden.length+' more');
+    more.type='button';
+    more.setAttribute('aria-label',`${hidden.length} more badges: see Achievements`);
+    more.addEventListener('click',()=>badges.scrollIntoView({behavior:'smooth',block:'start'}));
+    const item=el('li');
+    item.append(more);
+    pills.push(item);
+  }
+  headline.replaceChildren(...pills);
+}
+
 function showBadges(data,games) {
-  if(!badges) return;
   const list=achievementsFor({...data,games});
+  showHeadline(list);
+  if(!badges) return;
   badgesCount.textContent=`${list.filter(b=>b.earned).length} of ${list.length}`;
   badgesList.replaceChildren(...list.map(badgeItem));
   badges.hidden=false;
@@ -108,6 +142,7 @@ function describe(games) {
 
 function reset(message) {
   grid.replaceChildren();
+  headline.hidden=true;
   if(badges) badges.hidden=true;
   summary.hidden=true;
   weekNote.textContent='';

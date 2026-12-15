@@ -248,3 +248,9 @@ header:has(#back[hidden]){justify-content:flex-end}
 .winner__badges .name-badges{font-size:13px}
 .winners-banner__list .name-badges{font-size:13px;align-self:center}
 .winners-banner__list .winners-banner__score{flex:none;overflow:visible}
+
+/* Badge pills under the player's name on profiles */
+.profile-headline{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:-8px auto 16px;padding:0}
+.profile-headline__badge{display:flex;align-items:center;gap:7px;padding:4px 12px;border:2px solid #ffd767;border-radius:999px;background:#1a2a4a;color:#ffda52;font-size:15px;box-shadow:0 3px #041432}
+.profile-headline__more{min-height:32px;padding:3px 12px;border-radius:999px;font-size:14px}
+@media(max-width:420px){.profile-headline__badge{font-size:13px;padding:3px 9px}}
