@@ -1,7 +1,7 @@
 // The all-games leaderboard page (/leaderboard/).
 import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
-import {fetchAll,formatScore,formatResetsIn} from './leaderboard.mjs';
+import {fetchAll,formatScore,formatResetsIn,formatWeekRange} from './leaderboard.mjs';
 import {periodTabs} from './tabs.mjs';
 
 const grid=document.getElementById('boards');
@@ -11,6 +11,12 @@ const refresh=document.getElementById('refresh');
 // During a deploy the CDN can briefly pair this script with an older page,
 // so the tab and week elements are optional: the boards still render.
 const weekInfo=document.getElementById('week-info');
+// Last week's winners (optional for the same reason).
+const winners=document.getElementById('winners');
+const winnersList=document.getElementById('winners-list');
+const winnersRange=document.getElementById('winners-range');
+const winnersStatus=document.getElementById('winners-status');
+let winnersRequest=0;
 const periodFromHash=()=>location.hash==='#weekly'?'weekly':'alltime';
 let request=0;
 
@@ -88,6 +94,46 @@ async function load() {
   }
 }
 
+function winnerTile(game,entry,me) {
+  const tile=el('li','winner'+(entry&&entry.username.toLowerCase()===me?' me':''));
+  const art=el('canvas');
+  art.width=art.height=360;
+  art.setAttribute('aria-hidden','true');
+  thumbnail(art,game);
+  const text=el('div','winner__text');
+  text.append(el('strong',null,catalog[game][0]));
+  if(entry) {
+    const who=el('span','winner__name');
+    who.title=entry.username; // full name when the tile truncates it
+    who.append(el('span','winner__trophy','🏆'),document.createTextNode(' '+entry.username));
+    who.firstChild.setAttribute('aria-hidden','true');
+    text.append(who,el('small',null,formatScore(game,entry)));
+  } else {
+    text.append(el('small','winner__none','No winner'));
+  }
+  tile.append(art,text);
+  return tile;
+}
+
+async function loadWinners() {
+  if(!winners) return;
+  const mine=++winnersRequest;
+  winnersStatus.textContent='Loading…';
+  try {
+    const {games,week}=await fetchAll(1,'lastweek');
+    if(mine!==winnersRequest) return;
+    const me=myName();
+    const shown=games.filter(({game})=>Object.hasOwn(catalog,game));
+    winnersRange.textContent=formatWeekRange(week.start);
+    const anyWinner=shown.some(({entries})=>entries.length);
+    winnersList.replaceChildren(...(anyWinner?shown.map(({game,entries})=>winnerTile(game,entries[0],me)):[]));
+    winnersStatus.textContent=anyWinner?'':'No winners last week. Top this week\'s board to be the first!';
+  } catch(error) {
+    if(mine!==winnersRequest) return;
+    winnersStatus.textContent='Could not load last week\'s winners. '+error.message;
+  }
+}
+
 const tabs=periodTabs({
   tabs:[...document.querySelectorAll('[role=tab]')],
   panel:grid,
@@ -102,8 +148,9 @@ const tabs=periodTabs({
 });
 window.addEventListener('hashchange',()=>tabs.select(periodFromHash()));
 
-refresh.onclick=load;
+refresh.onclick=()=>{load();loadWinners();};
 load();
+loadWinners();
 
 if('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Offline cache unavailable',error));

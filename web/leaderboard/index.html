@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://pixel-arcade-api.riteshrana.engineer http://127.0.0.1:8787; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#061531">
-<meta name="description" content="Pixel Arcade leaderboards: the all-time and weekly top 10 players in Snake, Breaker, Merge, Stack, Wings and Mines.">
+<meta name="description" content="Pixel Arcade leaderboards: last week's winners and the all-time and weekly top 10 players in Snake, Breaker, Merge, Stack, Wings and Mines.">
 <link rel="canonical" href="https://pixel-arcade.riteshrana.engineer/leaderboard/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pixel Arcade Leaderboards">
@@ -24,6 +24,12 @@
 <main class="boards-page">
 <header><a href="/">‹ Games</a><button id="refresh" type="button">Refresh</button></header>
 <h1>Leader<span>boards</span></h1>
+<section id="winners" class="winners" aria-labelledby="winners-title">
+<h2 id="winners-title">Last week's winners</h2>
+<p id="winners-range" class="winners__range"></p>
+<ul id="winners-list" class="winners__list"></ul>
+<p id="winners-status" class="winners__status" role="status">Loading…</p>
+</section>
 <div class="period-tabs" role="tablist" aria-label="Leaderboard period">
 <button type="button" role="tab" id="tab-alltime" data-period="alltime" aria-controls="boards" aria-selected="true">All time</button>
 <button type="button" role="tab" id="tab-weekly" data-period="weekly" aria-controls="boards" aria-selected="false" tabindex="-1">This week</button>

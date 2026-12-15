@@ -97,3 +97,17 @@ test('describeSaved reports all-time and weekly standing', async () => {
     'Your best of 30 stays at #4 (#3 this week).');
   assert.equal(describeSaved({ rank: 2, isPersonalBest: true, best: { score: 9 } }), 'Saved! #2 all-time.');
 });
+
+test('fetchAll passes the lastweek period', async t => {
+  const calls = mockFetch(t, () => reply(200, { success: true, data: {}, error: null }));
+  const { fetchAll: all } = await import('../web/leaderboard.mjs');
+  await all(1, 'lastweek');
+  assert.equal(calls[0].url, `${API_BASE}/v1/leaderboards?limit=1&period=lastweek`);
+});
+
+test('formatWeekRange names the Monday-Sunday span', async () => {
+  const { formatWeekRange } = await import('../web/leaderboard.mjs');
+  assert.equal(formatWeekRange('2026-12-07', 'en-US'), 'Dec 7 – 13');
+  assert.equal(formatWeekRange('2026-11-30', 'en-US'), 'Nov 30 – Dec 6');
+  assert.equal(formatWeekRange('2026-12-28', 'en-US'), 'Dec 28 – Jan 3');
+});

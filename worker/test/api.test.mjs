@@ -316,3 +316,32 @@ test('migration keeps existing scores and files them under their week', () => {
   const tables = sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='scores'").all();
   assert.equal(tables.length, 0);
 });
+
+// ---- last week's winners ----
+
+test('lastweek returns the previous week\'s board, not this week\'s', async t => {
+  const env = makeEnv();
+  await withClock(t, MON - 8 * DAY);                                  // two weeks ago
+  await submit(env, run({ username: 'ancient', score: 99, durationMs: 90000 }));
+  t.mock.timers.setTime(MON - 2 * DAY);                               // last week (Saturday)
+  await submit(env, run({ username: 'champ', score: 30, durationMs: 60000 }));
+  await submit(env, run({ username: 'runner', score: 20, durationMs: 60000 }));
+  await submit(env, run({ game: 'mines', username: 'sweeper', score: 71, durationMs: 40000 }));
+  t.mock.timers.setTime(MON + DAY);                                   // this week
+  await submit(env, run({ username: 'current', score: 50, durationMs: 60000 }));
+
+  const res = await worker.fetch(new Request(`${API}/v1/leaderboards?period=lastweek&limit=1`, { headers: { Origin: SITE } }), env);
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  assert.equal(data.period, 'lastweek');
+  assert.deepEqual(data.week, { start: '2026-12-07', resetsAt: '2026-12-14T00:00:00.000Z' });
+  const byGame = Object.fromEntries(data.games.map(g => [g.game, g.entries.map(e => e.username)]));
+  assert.deepEqual(byGame.snake, ['champ']);
+  assert.deepEqual(byGame.mines, ['sweeper']);
+  assert.deepEqual(byGame.breaker, []);
+});
+
+test('the error message lists every period', async () => {
+  const res = await allBoards(makeEnv(), '?period=monthly');
+  assert.equal((await res.json()).error, 'period must be alltime, weekly or lastweek.');
+});

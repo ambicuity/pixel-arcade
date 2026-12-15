@@ -15,3 +15,8 @@ export function weekOf(now) {
     resetsAt: new Date(start + 7 * DAY_MS).toISOString()
   };
 }
+
+/** The week before the one containing `now`. */
+export function previousWeekOf(now) {
+  return weekOf(Date.parse(`${weekOf(now).start}T00:00:00Z`) - 1);
+}

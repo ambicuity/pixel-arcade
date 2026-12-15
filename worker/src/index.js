@@ -3,14 +3,15 @@
 //   GET  /health                      -> liveness check
 //   GET  /v1/leaderboard/:game?limit=&period=  -> top scores for one game
 //   GET  /v1/leaderboards?limit=&period=       -> top scores for every game
-//        period: alltime (default) or weekly (Monday 00:00 UTC reset)
+//        period: alltime (default), weekly (Monday 00:00 UTC reset) or lastweek
+//        (the finished week before; its resetsAt is when it ended)
 //   POST /v1/scores                    -> record a run {game, username, score, durationMs}
 //
 // Every JSON response uses the envelope {success, data, error}.
 
 import { GAMES, isGame, parseLimit, parsePeriod, validateSubmission } from './rules.js';
 import { ALL_TIME, recordScore, topScores, topScoresAll } from './store.js';
-import { weekOf } from './week.js';
+import { previousWeekOf, weekOf } from './week.js';
 
 const MAX_BODY_BYTES = 1024;
 
@@ -69,10 +70,10 @@ function boardQuery(url) {
   if (!period) return null;
   const limit = parseLimit(url.searchParams.get('limit'));
   if (period === 'alltime') return { period, key: ALL_TIME, limit, extra: {} };
-  const week = weekOf(Date.now());
+  const week = period === 'lastweek' ? previousWeekOf(Date.now()) : weekOf(Date.now());
   return { period, key: week.start, limit, extra: { week } };
 }
-const BAD_PERIOD = 'period must be alltime or weekly.';
+const BAD_PERIOD = 'period must be alltime, weekly or lastweek.';
 
 async function handleLeaderboard(env, url, game, cors) {
   if (!isGame(game)) return fail(404, 'Unknown game.', cors);

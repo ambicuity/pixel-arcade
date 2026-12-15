@@ -26,8 +26,8 @@ async function request(path, options = {}) {
   return body.data;
 }
 
-// period: 'alltime' (default) or 'weekly'.
-const periodParam = period => (period === 'weekly' ? '&period=weekly' : '');
+// period: 'alltime' (default), 'weekly' or 'lastweek'.
+const periodParam = period => (period && period !== 'alltime' ? `&period=${encodeURIComponent(period)}` : '');
 
 export function fetchTop(game, limit = 10, period = 'alltime') {
   return request(`/v1/leaderboard/${encodeURIComponent(game)}?limit=${limit}${periodParam(period)}`);
@@ -72,4 +72,14 @@ export function describeSaved({ rank, isPersonalBest, best, weekly }) {
   if (isPersonalBest) return weekly ? `Saved! #${rank} all-time · #${weekly.rank} this week.` : `Saved! #${rank} all-time.`;
   if (weekly?.isPersonalBest) return `Best this week! #${weekly.rank} this week · all-time best ${best.score} stays at #${rank}.`;
   return `Your best of ${best.score} stays at #${rank}` + (weekly ? ` (#${weekly.rank} this week).` : '.');
+}
+
+// "Dec 7 – 13" or "Nov 30 – Dec 6" for the week starting on `start` (YYYY-MM-DD, UTC).
+export function formatWeekRange(start, locale) {
+  const first = new Date(`${start}T00:00:00Z`);
+  const last = new Date(first.getTime() + 6 * 24 * 60 * 60 * 1000);
+  const day = { day: 'numeric', timeZone: 'UTC' };
+  const monthDay = { month: 'short', ...day };
+  const sameMonth = first.getUTCMonth() === last.getUTCMonth();
+  return `${first.toLocaleDateString(locale, monthDay)} – ${last.toLocaleDateString(locale, sameMonth ? day : monthDay)}`;
 }

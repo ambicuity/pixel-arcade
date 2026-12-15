@@ -28,9 +28,9 @@ export function isGame(id) {
   return typeof id === 'string' && Object.hasOwn(GAMES, id);
 }
 
-export const PERIODS = Object.freeze(['alltime', 'weekly']);
+export const PERIODS = Object.freeze(['alltime', 'weekly', 'lastweek']);
 
-// Returns 'alltime' (the default), 'weekly', or null for anything else.
+// Returns 'alltime' (the default), 'weekly', 'lastweek', or null for anything else.
 export function parsePeriod(raw) {
   if (raw === null || raw === '') return 'alltime';
   return PERIODS.includes(raw) ? raw : null;
