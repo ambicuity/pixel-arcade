@@ -60,7 +60,7 @@ function boardCard(game,entries,me,empty) {
   const title=el('h2',null,name);
   title.id='board-'+game;
   const play=el('a','board-card__play','Play');
-  play.href='/#'+game;
+  play.href=game==='classic'?'/index-pixel-block.html':'/#'+game;
   play.setAttribute('aria-label','Play '+name);
   head.append(art,title,play);
   card.append(head);

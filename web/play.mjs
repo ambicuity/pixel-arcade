@@ -97,7 +97,7 @@ function library() {
   cards.replaceChildren();
   for(const id of Object.keys(catalog)) {
     const link=document.createElement('a');
-    link.href='#'+id;
+    link.href=id==='classic'?'/index-pixel-block.html':'#'+id;
     const art=document.createElement('canvas');
     art.width=art.height=360;
     art.setAttribute('aria-hidden','true');
@@ -113,6 +113,7 @@ function route() {
   cancelAnimationFrame(frame);
   gesture=null;
   const id=location.hash.slice(1);
+  if(id==='classic') return location.replace('/index-pixel-block.html');
   const playing=Object.hasOwn(catalog,id);
   silence();
   prepare(playing?id:null);
@@ -418,7 +419,7 @@ function autoPause() {
 window.addEventListener('blur',autoPause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) autoPause();});
 window.addEventListener('hashchange',route);
-document.fonts.load('20px Upheav').then(()=>{if(phase==='library') library();else draw();});
+document.fonts.load('20px Upheav').then(()=>{if(phase==='library') library();else if(state) draw();});
 route();
 winnersBanner();
 

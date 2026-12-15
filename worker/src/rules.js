@@ -14,8 +14,10 @@ export const MAX_LIMIT = 50;
 
 // maxScore: the highest score the game rules allow.
 // msPerPoint: a generous lower bound on play time per point.
+// 5 Colors has a separate ranking within Pixel Blocks, outside the seven main boards.
+const blockRules = Object.freeze({ maxScore: 9999999, msPerPoint: 0.1 });
 export const GAMES = Object.freeze({
-  classic: Object.freeze({ maxScore: 250000, msPerPoint: 1 }),  // 10x18 board, a row is worth 100-800 x level
+  classic: blockRules,
   snake: Object.freeze({ maxScore: 319, msPerPoint: 75 }),       // 18x18 board, 5-cell start, >=75 ms per step
   breaker: Object.freeze({ maxScore: 400, msPerPoint: 5 }),      // 40 bricks x 10 points
   merge: Object.freeze({ maxScore: 60000, msPerPoint: 0.5 }),    // reaching 2048 ends the run
@@ -27,7 +29,7 @@ export const GAMES = Object.freeze({
 const RESERVED_NAMES = new Set(['admin', 'administrator', 'moderator', 'system', 'null', 'undefined']);
 
 export function isGame(id) {
-  return typeof id === 'string' && Object.hasOwn(GAMES, id);
+  return id === 'fivecolor' || (typeof id === 'string' && Object.hasOwn(GAMES, id));
 }
 
 export const PERIODS = Object.freeze(['alltime', 'weekly', 'lastweek']);
@@ -60,7 +62,7 @@ export function validateSubmission(body) {
   if (RESERVED_NAMES.has(name.toLowerCase())) return { ok: false, error: 'That name is reserved.' };
   if (isOffensiveName(name)) return { ok: false, error: 'Please choose a different name.' };
 
-  const rules = GAMES[game];
+  const rules = game === 'fivecolor' ? blockRules : GAMES[game];
   if (!Number.isSafeInteger(score) || score < 1 || score > rules.maxScore) {
     return { ok: false, error: 'Score is not valid for this game.' };
   }

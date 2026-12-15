@@ -4,7 +4,7 @@
 // stored: a badge appears as soon as the run that earns it is on the board.
 
 const SCORE_GOALS = Object.freeze([
-  { id: 'classic_5000', game: 'classic', target: 5000, icon: '🧩', name: 'Block Player', description: 'Score 5,000 in Blocks.' },
+  { id: 'classic_5000', game: 'classic', target: 5000, icon: '🧩', name: 'Block Player', description: 'Score 5,000 in Pixel Blocks.' },
   { id: 'snake_50', game: 'snake', target: 50, icon: '🐍', name: 'Long Snake', description: 'Score 50 in Snake.' },
   { id: 'breaker_clear', game: 'breaker', target: 400, icon: '🧱', name: 'Wall Breaker', description: 'Clear every brick in Breaker.' },
   { id: 'merge_10k', game: 'merge', target: 10000, icon: '🔢', name: 'Big Merger', description: 'Score 10,000 in Merge.' },

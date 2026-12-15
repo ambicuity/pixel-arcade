@@ -456,3 +456,16 @@ test('badges rejects missing, invalid or too many names', async () => {
   const dupes = Array.from({ length: 70 }, () => 'same_name').join(',');  // duplicates count once
   assert.equal((await badgesFor(env, dupes)).status, 200);
 });
+
+test('Pixel Blocks keeps Classic and 5 Colors scores separate and Rapid unranked', async () => {
+  const env = makeEnv();
+  for (const [game, score] of [['classic', 345000], ['fivecolor', 22000]]) {
+    const response = await submit(env, run({game, score, durationMs: 120000}));
+    assert.equal(response.status, 200);
+    for (const query of ['', '?period=weekly']) {
+      const {data} = await (await board(env, game, query)).json();
+      assert.deepEqual(data.entries.map(entry => entry.score), [score]);
+    }
+  }
+  assert.equal((await board(env, 'rapid')).status, 404);
+});

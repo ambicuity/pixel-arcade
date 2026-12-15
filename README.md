@@ -2,7 +2,7 @@
 
 # Pixel Arcade
 
-Seven pixel-art games (Blocks, Snake, Breaker, Merge, Stack, Wings and Mines) with
+Seven pixel-art games (Pixel Blocks, Snake, Breaker, Merge, Stack, Wings and Mines) with
 online leaderboards.
 
 - Site: https://pixel-arcade.riteshrana.engineer (GitHub Pages, `web/`)
@@ -13,6 +13,17 @@ browser ──static files──▶ GitHub Pages (web/)
    │
    └──fetch──▶ Cloudflare Worker (worker/) ──▶ D1 database "pixel-arcade-leaderboard"
 ```
+
+## Pixel Blocks
+
+Publish the Worker before Pages. Classic uses the existing `classic` board
+and 5 Colors uses the separate `fivecolor` board inside the game. Rapid is
+unranked. The main arcade still lists seven games. Old `/#classic` links
+redirect to `/index-pixel-block.html`.
+
+The bundled game calls `blockFetch` in `web/block-scores.js` for its legacy
+score routes and sends the active game timer in milliseconds. Keep these
+hooks when updating the bundle. The standalone snapshot is not deployed.
 
 ## Layout
 
