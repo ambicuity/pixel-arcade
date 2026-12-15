@@ -174,7 +174,7 @@ async function loadRanks(id) {
     const {entries,week}=await fetchTop(id,10,period);
     if(mine!==ranksRequest) return; // A newer game, tab or refresh took over.
     renderRanks(id,entries);
-    rankBadges.decorate(ranksList,()=>mine===ranksRequest);
+    rankBadges.decorate(ranksList,()=>mine===ranksRequest,{tooltip:true});
     showRanksWeek(week);
     ranksShown=key;
     ranksStatus.textContent=entries.length?'':period==='weekly'?'No scores this week yet. Be the first!':'No scores yet. Be the first!';

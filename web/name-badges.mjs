@@ -22,10 +22,16 @@ export function badgeSlot(name) {
 let tipCount=0;
 
 // Dismissed with Escape until the pointer or focus leaves (WCAG 1.4.13).
+// Escape closes an open tooltip first and goes no further, so it does not
+// also pause a running game; the next Escape reaches the page as usual.
 function dismissible(item) {
   if(item.dataset.tipReady) return;
   item.dataset.tipReady='1';
-  item.addEventListener('keydown',e=>{if(e.key==='Escape') item.classList.add('tip-off');});
+  item.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||item.classList.contains('tip-off')) return;
+    item.classList.add('tip-off');
+    e.stopPropagation();
+  });
   const restore=()=>item.classList.remove('tip-off');
   item.addEventListener('mouseleave',restore);
   item.addEventListener('focusout',restore);
