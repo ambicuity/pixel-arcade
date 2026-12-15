@@ -189,6 +189,32 @@ function addCardTips(cards,list,profile) {
   });
 }
 
+// Badge icons on each game card (the game's score badge, and Champion or
+// Top 10 when this game earns it), each with a tooltip. Skipped when an older
+// achievements.mjs without gameBadges is served during a deploy.
+function addGameCardBadges(cards,games,profile) {
+  const forGame=achievementsModule.gameBadges;
+  if(typeof forGame!=='function') return;
+  cards.forEach((card,i)=>{
+    const {game}=games[i];
+    const items=forGame(profile,game,GAME_NAMES);
+    if(!items.length) return;
+    const row=el('ul','profile-card__badges');
+    row.setAttribute('aria-label',GAME_NAMES[game]+' badges');
+    row.append(...items.map(({badge,earned,lines})=>{
+      const item=el('li','card-badge'+(earned?' earned':''));
+      const icon=el('span','card-badge__icon',badge.icon);
+      icon.tabIndex=0;
+      icon.setAttribute('role','img');
+      icon.setAttribute('aria-label',badge.name+(earned?'':' (not earned yet)'));
+      item.append(icon);
+      attachTip(item,icon,tipBox(badge.name+(earned?'':' · locked'),lines.map(line=>el('p','badge-tip__text',line))));
+      return item;
+    }));
+    card.querySelector('.board-card__head').after(row);
+  });
+}
+
 function showBadges(data,games) {
   const profile={...data,games};
   const list=achievementsFor(profile);
@@ -237,7 +263,9 @@ async function show(name) {
     summary.textContent=(isMe?'You · ':'')+describe(games);
     summary.hidden=false;
     showBadges(data,games);
-    grid.replaceChildren(...games.map(gameCard));
+    const cards=games.map(gameCard);
+    addGameCardBadges(cards,games,{...data,games});
+    grid.replaceChildren(...cards);
     weekNote.textContent='This week\'s ranks: '+formatResetsIn(data.week.resetsAt)+' (Mon 00:00 UTC).';
     status.textContent='';
   } catch(error) {

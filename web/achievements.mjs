@@ -116,3 +116,18 @@ export function badgeDetail(badge, profile, names) {
       return [];
   }
 }
+
+/**
+ * Badges tied to one game, for its card on the profile: the game's score
+ * badge (earned or not), plus Champion or Top 10 when this game's all-time
+ * rank earns it. Each is {badge, earned, lines} with tooltip lines.
+ */
+export function gameBadges(profile, gameId, names) {
+  const byId = new Map(achievementsFor(profile).map(a => [a.id, a]));
+  const goal = [...byId.values()].find(a => a.game === gameId);
+  const list = goal ? [{ badge: goal, earned: goal.earned, lines: badgeDetail(goal, profile, names) }] : [];
+  const rank = profile.games.find(g => g.game === gameId)?.allTime?.rank;
+  const rankBadge = rank === 1 ? byId.get('champion') : rank <= 10 ? byId.get('top_10') : null;
+  if (rankBadge) list.push({ badge: rankBadge, earned: true, lines: [`#${rank} all time in ${names[gameId]}`] });
+  return list;
+}

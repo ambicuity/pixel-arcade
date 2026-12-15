@@ -111,3 +111,21 @@ test('badge details for a finished set and for singular counts', async () => {
   assert.deepEqual(none.top_10, ['No scores yet']);
   assert.deepEqual(none.explorer, ['Played: none yet', 'Still to play: Snake, Breaker, Merge, Stack, Wings, Mines']);
 });
+
+// ---- badges on each game card of the profile ----
+
+async function cardBadges(bests, game) {
+  const { gameBadges } = await import('../web/achievements.mjs');
+  return gameBadges(profileWith(bests), game, NAMES)
+    .map(({ badge, earned, lines }) => `${earned ? '★' : '·'} ${badge.id}: ${lines.join(' / ')}`);
+}
+
+test('a game card shows its score badge and the rank badge it earns', async () => {
+  const bests = { snake: best(60, 1), breaker: best(260, 4), mines: best(30, 14) };
+  assert.deepEqual(await cardBadges(bests, 'snake'),
+    ['★ snake_50: Best: 60 (goal 50)', '★ champion: #1 all time in Snake']);
+  assert.deepEqual(await cardBadges(bests, 'breaker'),
+    ['· breaker_clear: Best: 260 of 400 · 140 to go', '★ top_10: #4 all time in Breaker']);
+  assert.deepEqual(await cardBadges(bests, 'mines'), ['· mines_clear: Best: 30 of 71 · 41 to go']);
+  assert.deepEqual(await cardBadges(bests, 'wings'), ['· wings_25: Not played yet']);
+});
