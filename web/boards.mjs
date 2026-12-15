@@ -146,7 +146,7 @@ async function loadWinners() {
     winnersRange.textContent=formatWeekRange(week.start);
     const anyWinner=won.length>0;
     winnersList.replaceChildren(...(anyWinner?all.map(({game,entry})=>winnerTile(game,entry,me)):[]));
-    nameBadges.decorate(winnersList,()=>mine===winnersRequest,{exclude:WINNERS_EXCLUDE});
+    nameBadges.decorate(winnersList,()=>mine===winnersRequest,{exclude:WINNERS_EXCLUDE,tooltip:true});
     winnersStatus.textContent=anyWinner?'':'No winners last week. Top this week\'s board to be the first!';
   } catch(error) {
     if(mine!==winnersRequest) return;
