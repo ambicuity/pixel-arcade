@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pixel-arcade-leaderboard",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // Served only from the custom domain; no *.workers.dev URL.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "pixel-arcade-api.riteshrana.engineer", "custom_domain": true }
+  ],
+  "vars": {
+    // Comma-separated origins allowed to read via CORS and submit scores.
+    "ALLOWED_ORIGINS": "https://pixel-arcade.riteshrana.engineer"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pixel-arcade-leaderboard",
+      "database_id": "17054e83-553b-4c96-a2bf-d426ea40216c",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // 10 score submissions per IP per minute.
+  "ratelimits": [
+    { "name": "SUBMIT_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+  // Local origins for `wrangler dev` come from .dev.vars (see .dev.vars.example).
+}

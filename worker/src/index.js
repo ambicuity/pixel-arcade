@@ -1,0 +1,118 @@
+// Pixel Arcade leaderboard API (Cloudflare Worker + D1).
+//
+//   GET  /health                      -> liveness check
+//   GET  /v1/leaderboard/:game?limit=  -> top scores for one game
+//   POST /v1/scores                    -> record a run {game, username, score, durationMs}
+//
+// Every JSON response uses the envelope {success, data, error}.
+
+import { isGame, parseLimit, validateSubmission } from './rules.js';
+import { recordScore, topScores } from './store.js';
+
+const MAX_BODY_BYTES = 1024;
+
+function corsHeaders(origin, env) {
+  const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!origin || !allowed.includes(origin)) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin'
+  };
+}
+
+function json(status, body, cors) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...cors
+    }
+  });
+}
+const ok = (data, cors) => json(200, { success: true, data, error: null }, cors);
+const fail = (status, error, cors) => json(status, { success: false, data: null, error }, cors);
+
+async function readJson(request) {
+  const declared = Number(request.headers.get('Content-Length'));
+  if (declared > MAX_BODY_BYTES) return { error: 'Request body is too large.' };
+  const text = await request.text();
+  if (text.length > MAX_BODY_BYTES) return { error: 'Request body is too large.' };
+  try {
+    return { body: JSON.parse(text) };
+  } catch {
+    return { error: 'Request body must be valid JSON.' };
+  }
+}
+
+async function isRateLimited(env, request) {
+  // Fail closed: without the limiter binding, refuse writes rather than allow unlimited ones.
+  if (!env.SUBMIT_LIMITER) {
+    console.error('SUBMIT_LIMITER binding is missing; rejecting submissions');
+    return true;
+  }
+  const key = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const { success } = await env.SUBMIT_LIMITER.limit({ key });
+  return !success;
+}
+
+async function handleLeaderboard(env, url, game, cors) {
+  if (!isGame(game)) return fail(404, 'Unknown game.', cors);
+  const limit = parseLimit(url.searchParams.get('limit'));
+  const entries = await topScores(env.DB, game, limit);
+  return ok({ game, entries }, cors);
+}
+
+async function handleSubmit(env, request, cors) {
+  // Browsers always send Origin on cross-site POSTs; only accept our own site.
+  if (!cors['Access-Control-Allow-Origin']) return fail(403, 'Origin not allowed.', cors);
+  if (!(request.headers.get('Content-Type') || '').includes('application/json')) {
+    return fail(415, 'Content-Type must be application/json.', cors);
+  }
+  if (await isRateLimited(env, request)) {
+    return fail(429, 'Too many submissions. Try again in a minute.', cors);
+  }
+  const { body, error } = await readJson(request);
+  if (error) return fail(400, error, cors);
+  const result = validateSubmission(body);
+  if (!result.ok) return fail(400, result.error, cors);
+  const saved = await recordScore(env.DB, result.value, Date.now());
+  return ok({ game: result.value.game, username: result.value.username, ...saved }, cors);
+}
+
+async function route(request, env, cors) {
+  const url = new URL(request.url);
+  const { pathname } = url;
+  const method = request.method;
+
+  if (method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (pathname === '/health' && method === 'GET') return ok({ status: 'ok' }, cors);
+
+  const board = pathname.match(/^\/v1\/leaderboard\/([a-z]+)$/);
+  if (board) {
+    if (method !== 'GET') return fail(405, 'Method not allowed.', cors);
+    return handleLeaderboard(env, url, board[1], cors);
+  }
+  if (pathname === '/v1/scores') {
+    if (method !== 'POST') return fail(405, 'Method not allowed.', cors);
+    return handleSubmit(env, request, cors);
+  }
+  return fail(404, 'Not found.', cors);
+}
+
+export default {
+  async fetch(request, env) {
+    const cors = corsHeaders(request.headers.get('Origin'), env);
+    try {
+      return await route(request, env, cors);
+    } catch (error) {
+      // Logged to Workers observability; the client only sees a generic message.
+      console.error('leaderboard request failed', request.method, new URL(request.url).pathname, error);
+      return fail(500, 'Leaderboard is unavailable right now.', cors);
+    }
+  }
+};

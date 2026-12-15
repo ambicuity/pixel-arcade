@@ -1,0 +1,100 @@
+# Pixel Arcade
+
+Six pixel-art games (Snake, Breaker, Merge, Stack, Wings and Mines) with
+online leaderboards.
+
+- Site: https://pixel-arcade.riteshrana.engineer (GitHub Pages, `web/`)
+- API: https://pixel-arcade-api.riteshrana.engineer (Cloudflare Worker + D1, `worker/`)
+
+```
+browser ──static files──▶ GitHub Pages (web/)
+   │
+   └──fetch──▶ Cloudflare Worker (worker/) ──▶ D1 database "pixel-arcade-leaderboard"
+```
+
+## Layout
+
+| Path | What |
+|---|---|
+| `web/` | The static site. No build step; ES modules served as-is. |
+| `web/leaderboard.mjs` | Leaderboard API client (`API_BASE` switches to `127.0.0.1:8787` on localhost). |
+| `worker/src/` | Worker: routing/CORS (`index.js`), validation (`rules.js`), SQL (`store.js`). |
+| `worker/migrations/` | D1 schema. |
+| `tests/`, `worker/test/` | `node:test` suites (games, client, API with an in-memory SQLite D1). |
+| `.github/workflows/pages.yml` | Runs tests, then deploys `web/` to Pages on push to `main`. |
+
+## Local development
+
+Node 22.13+ and Wrangler.
+
+```bash
+cd worker
+cp .dev.vars.example .dev.vars   # local allowed origins
+npm run migrate:local      # create the local D1 tables
+npm run dev                # API on http://127.0.0.1:8787
+# second terminal, from the repo root:
+python3 -m http.server 8000 --directory web   # open http://localhost:8000
+```
+
+Tests (no install needed):
+
+```bash
+node --test tests/ worker/test/
+```
+
+## API
+
+Every response is `{success, data, error}`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health` | Liveness. |
+| GET | `/v1/leaderboard/:game?limit=10` | Top runs (max 50), ordered by score, then shorter play time, then earliest. |
+| POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps each player's best run per game. |
+
+Server-side protection:
+
+- CORS and submissions limited to `ALLOWED_ORIGINS` (the production site).
+- 10 submissions per IP per minute (Workers rate-limiting binding).
+- Names: 3-20 of `A-Z a-z 0-9 _ -`, case-insensitive unique, a few reserved words blocked.
+- Scores capped at what each game allows, and rejected if the play time is
+  impossibly short for the score (`worker/src/rules.js`).
+- 1 KB body limit, parameterized SQL, generic 500 messages, errors logged to Workers observability.
+
+Scores are reported by the browser, so a determined player can still forge a
+plausible score. The checks above stop impossible values and casual abuse.
+
+## Deploying
+
+Worker (first time, then after Worker changes):
+
+```bash
+cd worker
+npm run migrate:remote
+npm run deploy
+```
+
+Site: push to `main`. In the repo settings, **Pages > Source** must be
+**GitHub Actions**, and the custom domain is `pixel-arcade.riteshrana.engineer`
+(`web/CNAME`). DNS (Cloudflare): `CNAME pixel-arcade -> <github-user>.github.io`,
+**DNS only** (grey cloud) so GitHub can issue the HTTPS certificate. Then
+tick **Enforce HTTPS**.
+
+When you change offline assets, bump `CACHE` in `web/service-worker.js`.
+
+## Moderation
+
+```bash
+cd worker
+# inspect
+wrangler d1 execute pixel-arcade-leaderboard --remote \
+  --command "SELECT * FROM scores WHERE game='snake' ORDER BY score DESC LIMIT 20"
+# remove a player
+wrangler d1 execute pixel-arcade-leaderboard --remote \
+  --command "DELETE FROM scores WHERE username='bad_name'"
+```
+
+## Costs
+
+Free tiers cover this comfortably: GitHub Pages (public repo), Workers
+(100k requests/day), D1 (5 GB, 5M reads and 100k writes per day).

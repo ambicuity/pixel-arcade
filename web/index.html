@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://pixel-arcade-api.riteshrana.engineer http://127.0.0.1:8787; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#061531">
+<meta name="description" content="Pixel Arcade: six pixel-art games - Snake, Breaker, Merge, Stack, Wings and Mines - with online leaderboards. Free, no account, works offline.">
+<link rel="canonical" href="https://pixel-arcade.riteshrana.engineer/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pixel Arcade">
+<meta property="og:description" content="Six pixel-art arcade games with online leaderboards.">
+<meta property="og:url" content="https://pixel-arcade.riteshrana.engineer/">
+<meta property="og:image" content="https://pixel-arcade.riteshrana.engineer/logo512.png">
+<title>Pixel Arcade</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/logo512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/games.css">
+<script type="module" src="/play.mjs"></script>
+</head>
+<body>
+<main>
+<header><a id="back" href="#" hidden>‹ Games</a><div class="audio-controls"><input aria-label="Effects volume" id="volume" type="range" min="0" max="100" value="60"><button id="sound" aria-pressed="true">Sound on</button></div></header>
+<section id="library">
+<h1>Pixel<span> Arcade</span></h1>
+<div id="cards"></div>
+<p class="site-note">Your best scores are saved in this browser. Finish a run to post it to the online leaderboard.</p>
+<noscript><p>Pixel Arcade needs JavaScript to run.</p></noscript>
+</section>
+<section id="play" hidden>
+<h1 id="title"></h1>
+<div id="stats"><span id="score"></span><span id="best"></span></div>
+<div id="stage">
+<canvas width="720" height="720" tabindex="0" id="board"></canvas>
+<div id="cover"><h2 aria-live="polite"></h2><p></p>
+<form id="submit" hidden novalidate><label for="name">Name</label><input id="name" name="name" autocomplete="nickname" spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" required><button type="submit">Post score</button></form>
+<p id="submit-status" role="status"></p>
+<button class="gold" id="start">Play</button></div>
+</div>
+<div id="pad"></div>
+<p id="tip"></p>
+<footer><button id="pause">Pause</button><button id="restart">Restart</button></footer>
+<section id="ranks" aria-labelledby="ranks-title"><h2 id="ranks-title">Top 10</h2><ol id="ranks-list"></ol><p id="ranks-status" role="status"></p></section>
+</section>
+</main>
+</body>
+</html>

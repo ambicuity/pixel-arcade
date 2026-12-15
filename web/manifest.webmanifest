@@ -1,0 +1,14 @@
+{
+  "name": "Pixel Arcade",
+  "short_name": "Pixel Arcade",
+  "description": "Six pixel-art arcade games with online leaderboards.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07142c",
+  "theme_color": "#061531",
+  "icons": [
+    { "src": "/logo512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

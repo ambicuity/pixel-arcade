@@ -1,0 +1,13 @@
+{
+  "name": "pixel-arcade-leaderboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --experimental-test-coverage test/",
+    "dev": "wrangler dev --port 8787",
+    "migrate:local": "wrangler d1 migrations apply pixel-arcade-leaderboard --local",
+    "migrate:remote": "wrangler d1 migrations apply pixel-arcade-leaderboard --remote",
+    "deploy": "wrangler deploy"
+  },
+  "engines": { "node": ">=22.13" }
+}
