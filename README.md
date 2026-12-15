@@ -57,6 +57,11 @@ Server-side protection:
 - CORS and submissions limited to `ALLOWED_ORIGINS` (the production site).
 - 10 submissions per IP per minute (Workers rate-limiting binding).
 - Names: 3-20 of `A-Z a-z 0-9 _ -`, case-insensitive unique, a few reserved words blocked.
+- Offensive names are refused by `web/username-filter.mjs`, which the page and the
+  Worker share. It catches digit swaps (`sh1t`), separators (`f_u_c_k`) and stretched
+  letters (`fuuuck`), and lets ordinary words like Scunthorpe, classic and Dickens through.
+  **After editing it, redeploy the Worker as well as pushing the site.** Add any new
+  wrong blocks or misses to `tests/username-filter.test.mjs`.
 - Scores capped at what each game allows, and rejected if the play time is
   impossibly short for the score (`worker/src/rules.js`).
 - 1 KB body limit, parameterized SQL, generic 500 messages, errors logged to Workers observability.

@@ -186,3 +186,13 @@ test('rejects oversized bodies by Content-Length before reading', async () => {
   }), env);
   assert.equal(res.status, 400);
 });
+
+test('rejects offensive usernames on the server', async () => {
+  for (const username of ['fuck_you', 'sh1thead', 'n1gger']) {
+    assert.deepEqual(validateSubmission(run({ username })), { ok: false, error: 'Please choose a different name.' }, username);
+  }
+  assert.equal(validateSubmission(run({ username: 'Scunthorpe' })).ok, true);
+  const res = await submit(makeEnv(), run({ username: 'b1tch' }));
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'Please choose a different name.');
+});

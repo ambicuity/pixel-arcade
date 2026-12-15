@@ -2,6 +2,7 @@ import {configure,prepare,cue,silence} from './sound.mjs';
 import {catalog,create,act,tick} from './games.mjs';
 import {paint,thumbnail} from './art.mjs';
 import {fetchTop,submitScore,formatDuration,NAME_PATTERN} from './leaderboard.mjs';
+import {isOffensiveName} from './username-filter.mjs';
 
 const byId=id=>document.getElementById(id);
 const board=byId('board'), cover=byId('cover'), start=byId('start'), pad=byId('pad');
@@ -132,6 +133,11 @@ form.onsubmit=async e=>{
   const username=nameInput.value.trim();
   if(!NAME_PATTERN.test(username)) {
     submitStatus.textContent='Use 3-20 letters, numbers, _ or -.';
+    nameInput.focus();
+    return;
+  }
+  if(isOffensiveName(username)) {
+    submitStatus.textContent='Please choose a different name.';
     nameInput.focus();
     return;
   }

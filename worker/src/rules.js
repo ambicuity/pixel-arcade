@@ -3,6 +3,9 @@
 // junk input. They cannot prove a score was earned (no client game is
 // tamper-proof); they keep the board sane and make casual cheating obvious.
 
+// Shared with the page so players get the same answer before posting.
+import { isOffensiveName } from '../../web/username-filter.mjs';
+
 export const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,20}$/;
 export const MAX_DURATION_MS = 6 * 60 * 60 * 1000;
 export const DEFAULT_LIMIT = 10;
@@ -45,6 +48,7 @@ export function validateSubmission(body) {
     return { ok: false, error: 'Name must be 3-20 letters, numbers, _ or -.' };
   }
   if (RESERVED_NAMES.has(name.toLowerCase())) return { ok: false, error: 'That name is reserved.' };
+  if (isOffensiveName(name)) return { ok: false, error: 'Please choose a different name.' };
 
   const rules = GAMES[game];
   if (!Number.isSafeInteger(score) || score < 1 || score > rules.maxScore) {
