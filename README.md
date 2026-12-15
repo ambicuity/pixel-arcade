@@ -91,6 +91,7 @@ only if it passes.
 | `web/leaderboard/`, `web/boards.mjs` | The all-games leaderboard page at `/leaderboard/`, with All time, This week (`#weekly`) and Last week (`#lastweek`) tabs. |
 | `web/player/`, `web/profile.mjs` | Player profiles at `/player/#name`. |
 | `web/achievements.mjs`, `web/name-badges.mjs`, `web/winners.mjs` | Badges and weekly winners. Shared with the Worker. |
+| `web/sponsors.mjs`, `web/sponsors.css`, `web/partners/` | The "Sponsored by" strip on every page. |
 | `web/username-filter.mjs` | The offensive-name filter. Shared with the Worker. |
 | `web/service-worker.js` | The offline cache. CI stamps it with the commit id. |
 | `worker/src/` | The Worker: routing and CORS (`index.js`), validation (`rules.js`), SQL (`store.js`), weeks (`week.js`). |
@@ -144,6 +145,27 @@ last week's winners and the `weeklyWins` count.
 
 Scores are reported by the browser, so a determined player can still forge a
 plausible score. The checks stop impossible values and casual abuse.
+
+## Sponsors
+
+Pixel Arcade is free to play thanks to these sponsors. They appear in the
+"Sponsored by" strip on the arcade home, the leaderboards, player profiles and
+the Pixel Blocks footer.
+
+| | Sponsor | What they do |
+|---|---|---|
+| <img src="web/partners/new-grad-jobs.png" width="24" height="24" alt=""> | [New Grad Jobs](https://jobs.riteshrana.engineer/) | New grad and entry-level jobs, updated every 30 minutes. |
+| <img src="web/partners/utilio.png" width="24" height="24" alt=""> | [Utilio](https://utilio.riteshrana.engineer/) | 546 free online tools that run in your browser. |
+| <img src="web/partners/expertedge.png" width="24" height="24" alt=""> | [ExpertEdge](https://www.expertedge.org/roles/devops-engineer?utm_source=riteshrana&utm_medium=newsletter&utm_campaign=team-partner) | DevOps courses: Kubernetes, Terraform, Argo CD and OpenTelemetry. |
+| <img src="web/partners/tailr.png" width="24" height="24" alt=""> | [Tailr](https://tailr.uk/) | Truthful, ATS-ready resumes tailored to every job. |
+| <img src="web/partners/whatsmyip.png" width="24" height="24" alt=""> | [whatsmyip](https://whatsmyip.riteshrana.engineer/) | Privacy-first network toolkit: your IP, leak tests, speed, MTR, DNS and more. |
+
+Want to sponsor Pixel Arcade? Email [contact@riteshrana.engineer](mailto:contact@riteshrana.engineer).
+
+The list lives in `web/sponsors.mjs`, with the logos in `web/partners/`. To
+add or change a sponsor, update that list, this table and the
+`/partners/` entries in `web/service-worker.js`. `tests/sponsors.test.mjs`
+fails until all of them agree.
 
 ## Costs
 

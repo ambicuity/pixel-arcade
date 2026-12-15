@@ -1,0 +1,24 @@
+/* Made By Ritesh Rana, contact@riteshrana.engineer */
+/* The "Sponsored by" strip (web/sponsors.mjs). Self-contained, so the arcade
+   pages (games.css) and Pixel Blocks (arcade.css) can both use it. */
+.sponsors{box-sizing:border-box;width:min(100%,960px);margin:28px auto 8px;padding:14px 16px 16px;border:2px solid #5582bd;border-radius:10px;background:rgba(7,20,44,.88);box-shadow:0 4px #041432;text-align:left;font:inherit}
+.sponsors[hidden]{display:none}
+.sponsors *{box-sizing:border-box}
+.sponsors__head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
+.sponsors__title{margin:0;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#ffda52}
+/* Set in full: each page's own link styles must not leak in. */
+.sponsors__cta{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:2px solid #5582bd;border-radius:6px;background:#102952;box-shadow:0 3px #041432;color:#c1eaff;font:inherit;font-size:14px;text-decoration:none}
+.sponsors__cta:hover,.sponsors__cta:focus-visible{border-color:#ffce44;color:#fff9e3}
+.sponsors__cta:focus-visible{outline:2px solid #ffce44;outline-offset:2px}
+/* Wrapping rows, with a short last row centred rather than left hanging. */
+.sponsors__list{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
+.sponsors__list>li{flex:1 1 260px;max-width:300px}
+.sponsor{display:flex;align-items:center;gap:10px;height:100%;min-height:0;padding:10px;border:2px solid #23477b;border-radius:8px;background:#0b2147;box-shadow:0 3px #041432;color:#fff9e3;text-align:left;text-decoration:none;transition:border-color .15s,transform .15s}
+.sponsor:hover,.sponsor:focus-visible{border-color:#ffce44;transform:translateY(-2px)}
+.sponsor:focus-visible{outline:2px solid #ffce44;outline-offset:2px}
+.sponsor__logo{flex:none;width:32px;height:32px;border-radius:6px;image-rendering:auto}
+.sponsor__text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sponsor__name{font-size:16px;color:#ffce44}
+.sponsor__tag{font-family:system-ui,sans-serif;font-size:12.5px;line-height:1.35;color:#c1eaff}
+@media(max-width:560px){.sponsors{margin-top:20px;padding:12px}.sponsors__list>li{flex-basis:100%;max-width:none}}
+@media(prefers-reduced-motion:reduce){.sponsor{transition:none}.sponsor:hover,.sponsor:focus-visible{transform:none}}

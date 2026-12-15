@@ -11,7 +11,9 @@ const SOUNDS = ['select','start','pause','resume','win','loss','turn','fruit','w
   'miss','slide','merge','drop','perfect','flap','gate','flag','unflag','reveal','cascade','mine'];
 const CORE = ['/index-pixel-block.html', '/block-scores.js', '/pixelblocks.min.js', '/arcade.css', '/arcade.js', '/nunito.css', '/minecraft.json', '/moonlake.png', '/Logo.png','/', '/index.html', '/leaderboard/', '/player/', '/boards.mjs', '/games.css', '/play.mjs', '/games.mjs', '/art.mjs', '/sound.mjs',
   '/leaderboard.mjs', '/username-filter.mjs', '/tabs.mjs', '/winners.mjs', '/profile.mjs', '/achievements.mjs', '/name-badges.mjs', '/manifest.webmanifest', '/favicon.ico', '/logo192.png', '/logo512.png', '/moonlake.jpg',
-  '/upheavtt.ttf', ...SOUNDS.map(name => `/sfx/arcade/${name}.wav`)];
+  '/upheavtt.ttf', '/sponsors.mjs', '/sponsors.css',
+  '/partners/new-grad-jobs.png', '/partners/utilio.png', '/partners/expertedge.png', '/partners/tailr.png',
+  '/partners/whatsmyip.png', ...SOUNDS.map(name => `/sfx/arcade/${name}.wav`)];
 const CODE = /\.(?:html|mjs|js|css|webmanifest)$|\/$/;
 
 // Cache each file on its own: while a deploy propagates, one file can briefly
