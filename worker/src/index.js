@@ -7,12 +7,16 @@
 //        (the finished week before; its resetsAt is when it ended)
 //   GET  /v1/players/:name             -> a player's all-time and weekly bests and ranks,
 //                                         plus stats {weeksPlayed, weeklyWins}
+//   GET  /v1/badges?names=a,b,c        -> earned achievement ids for up to 60 players
 //   POST /v1/scores                    -> record a run {game, username, score, durationMs}
 //
 // Every JSON response uses the envelope {success, data, error}.
 
 import { GAMES, USERNAME_PATTERN, isGame, parseLimit, parsePeriod, validateSubmission } from './rules.js';
-import { ALL_TIME, playerBests, recordScore, topScores, topScoresAll } from './store.js';
+import { ALL_TIME, playerBests, playersSummary, recordScore, topScores, topScoresAll } from './store.js';
+import { achievementsFor } from '../../web/achievements.mjs';
+
+const MAX_BADGE_NAMES = 60; // six boards of ten
 import { previousWeekOf, weekOf } from './week.js';
 
 const MAX_BODY_BYTES = 1024;
@@ -106,6 +110,20 @@ async function handlePlayer(env, rawName, cors) {
   return ok({ ...found, week }, cors);
 }
 
+async function handleBadges(env, url, cors) {
+  const raw = (url.searchParams.get('names') || '').split(',').map(n => n.trim()).filter(Boolean);
+  const seen = new Set();
+  const names = raw.filter(n => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+  if (!names.length || names.length > MAX_BADGE_NAMES) return fail(400, 'Ask for 1 to 60 player names.', cors);
+  if (!names.every(n => USERNAME_PATTERN.test(n))) return fail(400, 'Not a valid player name.', cors);
+  const players = await playersSummary(env.DB, names, Object.keys(GAMES), weekOf(Date.now()).start);
+  const badges = players.map(player => ({
+    username: player.username,
+    badges: achievementsFor(player).filter(a => a.earned).map(a => a.id)
+  }));
+  return ok({ players: badges }, cors);
+}
+
 async function handleSubmit(env, request, cors) {
   // Browsers always send Origin on cross-site POSTs; only accept our own site.
   if (!cors['Access-Control-Allow-Origin']) return fail(403, 'Origin not allowed.', cors);
@@ -145,6 +163,10 @@ async function route(request, env, cors) {
   if (player) {
     if (method !== 'GET') return fail(405, 'Method not allowed.', cors);
     return handlePlayer(env, player[1], cors);
+  }
+  if (pathname === '/v1/badges') {
+    if (method !== 'GET') return fail(405, 'Method not allowed.', cors);
+    return handleBadges(env, url, cors);
   }
   if (pathname === '/v1/scores') {
     if (method !== 'POST') return fail(405, 'Method not allowed.', cors);

@@ -46,3 +46,23 @@ export function achievementsFor(profile) {
   });
   return [...list.filter(a => a.earned), ...list.filter(a => !a.earned)];
 }
+
+// Badges every player on a board already has, so not worth showing there.
+const COMMON = new Set(['first_post', 'top_10']);
+// Most notable first; badges not listed keep the ACHIEVEMENTS order after these.
+const SHOWCASE_ORDER = ['champion', 'weekly_winner', 'explorer', 'regular'];
+const showcaseRank = id => {
+  const i = SHOWCASE_ORDER.indexOf(id);
+  return i === -1 ? SHOWCASE_ORDER.length + ACHIEVEMENTS.findIndex(a => a.id === id) : i;
+};
+
+/**
+ * Which earned badges to show next to a name on a board: up to `limit` shown,
+ * the rest hidden (for a "+N"). Unknown ids are ignored.
+ */
+export function showcase(earnedIds, limit = 3) {
+  const badges = ACHIEVEMENTS
+    .filter(a => earnedIds.includes(a.id) && !COMMON.has(a.id))
+    .sort((a, b) => showcaseRank(a.id) - showcaseRank(b.id));
+  return { shown: badges.slice(0, limit), hidden: badges.slice(limit) };
+}

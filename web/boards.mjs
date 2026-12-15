@@ -1,7 +1,8 @@
 // The all-games leaderboard page (/leaderboard/).
 import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
-import {fetchAll,formatScore,formatResetsIn,formatWeekRange,profileHref} from './leaderboard.mjs';
+import {fetchAll,fetchBadges,formatScore,formatResetsIn,formatWeekRange,profileHref} from './leaderboard.mjs';
+import {showcase} from './achievements.mjs';
 import {periodTabs} from './tabs.mjs';
 import {loadLastWeekWinners} from './winners.mjs';
 
@@ -20,6 +21,8 @@ const winnersStatus=document.getElementById('winners-status');
 let winnersRequest=0;
 const periodFromHash=()=>location.hash==='#weekly'?'weekly':'alltime';
 let request=0;
+// Earned badge ids by lower-case name, kept until Refresh.
+let badgeCache=new Map();
 
 function myName() {
   try {return (localStorage.getItem('px.name')||'').toLowerCase();} catch {return '';}
@@ -63,7 +66,11 @@ function boardCard(game,entries,me,empty) {
   const list=el('ol','board-card__list');
   for(const entry of entries) {
     const item=el('li',entry.username.toLowerCase()===me?'me':'');
-    item.append(el('span',null,entry.rank+'.'),playerLink(entry.username),el('span',null,formatScore(game,entry)));
+    const who=el('span','board-name');
+    const badges=el('span','name-badges');
+    badges.dataset.player=entry.username.toLowerCase();
+    who.append(playerLink(entry.username),badges);
+    item.append(el('span',null,entry.rank+'.'),who,el('span',null,formatScore(game,entry)));
     list.append(item);
   }
   card.append(list);
@@ -76,6 +83,36 @@ function showWeek(week) {
   if(!week) return;
   const start=new Date(week.start+'T00:00:00Z').toLocaleDateString([], {day:'numeric',month:'short',timeZone:'UTC'});
   weekInfo.textContent='Week of '+start+' · '+formatResetsIn(week.resetsAt)+' (Mon 00:00 UTC)';
+}
+
+function fillBadges(slot,ids) {
+  const {shown,hidden}=showcase(ids);
+  if(!shown.length) return slot.replaceChildren();
+  const names=[...shown,...hidden].map(b=>b.name).join(', ');
+  slot.title=names;
+  slot.setAttribute('role','img');
+  slot.setAttribute('aria-label','Badges: '+names);
+  slot.replaceChildren(...shown.map(b=>el('span','name-badges__icon',b.icon)),
+    ...(hidden.length?[el('span','name-badges__more','+'+hidden.length)]:[]));
+}
+
+// Adds badges next to every name on the boards. Decorative: on failure the
+// boards stay as they are.
+async function loadBadges(mine) {
+  const slots=[...grid.querySelectorAll('.name-badges')];
+  const missing=[...new Set(slots.map(s=>s.dataset.player))].filter(n=>!badgeCache.has(n));
+  try {
+    if(missing.length) {
+      const {players}=await fetchBadges(missing);
+      for(const name of missing) badgeCache.set(name,[]);
+      for(const {username,badges} of players) badgeCache.set(username.toLowerCase(),badges);
+    }
+  } catch(error) {
+    console.warn('Badges unavailable',error);
+    return;
+  }
+  if(mine!==request) return;
+  for(const slot of slots) fillBadges(slot,badgeCache.get(slot.dataset.player)||[]);
 }
 
 async function load() {
@@ -93,6 +130,7 @@ async function load() {
     showWeek(data.week);
     status.textContent='';
     updated.textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    loadBadges(mine);
   } catch(error) {
     if(mine!==request) return;
     status.textContent=error.message+(grid.childElementCount?' Showing the last loaded scores.':'');
@@ -154,7 +192,7 @@ const tabs=periodTabs({
 });
 window.addEventListener('hashchange',()=>tabs.select(periodFromHash()));
 
-refresh.onclick=()=>{load();loadWinners();};
+refresh.onclick=()=>{badgeCache=new Map();load();loadWinners();};
 load();
 loadWinners();
 

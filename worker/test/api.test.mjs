@@ -419,3 +419,38 @@ test('a profile counts weeks played and finished weeks won', async t => {
   const bob = (await (await profile(env, 'bob')).json()).data;
   assert.deepEqual(bob.stats, { weeksPlayed: 2, weeklyWins: 1 });     // snake last week
 });
+
+// ---- badges for many players ----
+
+function badgesFor(env, names) {
+  return worker.fetch(new Request(`${API}/v1/badges?names=${names}`, { headers: { Origin: SITE } }), env);
+}
+
+test('badges returns earned achievement ids for each known player', async t => {
+  const env = makeEnv();
+  await withClock(t, MON - 3 * DAY);                                    // last week
+  await submit(env, run({ username: 'Amy', score: 55 }));
+  await submit(env, run({ username: 'bob', score: 10 }));
+  t.mock.timers.setTime(MON + DAY);
+  await submit(env, run({ game: 'mines', username: 'bob', score: 71, durationMs: 40000 }));
+
+  const res = await badgesFor(env, 'amy,BOB,ghost_player');
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  const byName = Object.fromEntries(data.players.map(p => [p.username, p.badges.sort()]));
+  assert.deepEqual(Object.keys(byName).sort(), ['Amy', 'bob']);           // unknown names are left out
+  assert.deepEqual(byName.Amy, ['champion', 'first_post', 'snake_50', 'top_10', 'weekly_winner'].sort());
+  assert.deepEqual(byName.bob, ['champion', 'first_post', 'mines_clear', 'top_10'].sort());
+});
+
+test('badges rejects missing, invalid or too many names', async () => {
+  const env = makeEnv();
+  assert.equal((await badgesFor(env, '')).status, 400);
+  assert.equal((await badgesFor(env, 'ok_name,bad%20name')).status, 400);
+  const many = Array.from({ length: 61 }, (_, i) => `player_${i}`).join(',');
+  const res = await badgesFor(env, many);
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'Ask for 1 to 60 player names.');
+  const dupes = Array.from({ length: 70 }, () => 'same_name').join(',');  // duplicates count once
+  assert.equal((await badgesFor(env, dupes)).status, 200);
+});

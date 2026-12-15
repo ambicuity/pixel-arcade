@@ -73,21 +73,74 @@ const PLAYER_SQL = `
   )
   WHERE username = ?3 COLLATE NOCASE`;
 
+// True when no other row on p's board ranks above p.
+const IS_FIRST = `NOT EXISTS (
+          SELECT 1 FROM bests b
+          WHERE b.game = p.game AND b.period = p.period AND (
+            b.score > p.score
+            OR (b.score = p.score AND b.duration_ms < p.duration_ms)
+            OR (b.score = p.score AND b.duration_ms = p.duration_ms AND b.created_at < p.created_at)))`;
+
 // Weeks with at least one run, and finished weeks (before ?2) where the player
-// was #1 in a game: no other row on that board ranks above theirs.
+// was #1 in a game.
 const STATS_SQL = `
   SELECT
     (SELECT COUNT(DISTINCT period) FROM bests
       WHERE username = ?1 AND period <> 'all') AS weeksPlayed,
     (SELECT COUNT(*) FROM bests p
       WHERE p.username = ?1 AND p.period <> 'all' AND p.period < ?2
-        AND NOT EXISTS (
-          SELECT 1 FROM bests b
-          WHERE b.game = p.game AND b.period = p.period AND (
-            b.score > p.score
-            OR (b.score = p.score AND b.duration_ms < p.duration_ms)
-            OR (b.score = p.score AND b.duration_ms = p.duration_ms AND b.created_at < p.created_at)))
+        AND ${IS_FIRST}
     ) AS weeklyWins`;
+
+// The same data for many players at once. ?1 is a JSON array of names,
+// matched case-insensitively.
+const NAMES_IN = 'lower(username) IN (SELECT lower(value) FROM json_each(?1))';
+const MANY_ALL_TIME_SQL = `
+  SELECT game, username, score, durationMs, createdAt, position AS rank
+  FROM (
+    SELECT game, username, score, duration_ms AS durationMs, created_at AS createdAt,
+      ROW_NUMBER() OVER (PARTITION BY game ORDER BY ${ORDER}) AS position
+    FROM bests
+    WHERE period = 'all'
+  )
+  WHERE ${NAMES_IN}`;
+const MANY_WEEKS_SQL = `
+  SELECT lower(username) AS player, COUNT(DISTINCT period) AS weeksPlayed
+  FROM bests WHERE period <> 'all' AND ${NAMES_IN} GROUP BY player`;
+const MANY_WINS_SQL = `
+  SELECT lower(p.username) AS player, COUNT(*) AS weeklyWins
+  FROM bests p
+  WHERE p.period <> 'all' AND p.period < ?2 AND lower(p.username) IN (SELECT lower(value) FROM json_each(?1))
+    AND ${IS_FIRST}
+  GROUP BY player`;
+
+/**
+ * Profile-shaped data ({username, stats, games:[{game, allTime}]}) for every
+ * name that has scores; names with none are left out.
+ */
+export async function playersSummary(db, names, gameIds, week) {
+  const list = JSON.stringify(names);
+  const [rows, weeks, wins] = await Promise.all([
+    db.prepare(MANY_ALL_TIME_SQL).bind(list).all(),
+    db.prepare(MANY_WEEKS_SQL).bind(list).all(),
+    db.prepare(MANY_WINS_SQL).bind(list, week).all()
+  ]);
+  const count = (results, key) => new Map(results.map(r => [r.player, r[key]]));
+  const weeksBy = count(weeks.results, 'weeksPlayed');
+  const winsBy = count(wins.results, 'weeklyWins');
+  const byPlayer = new Map();
+  for (const { game, username, ...best } of rows.results) {
+    const key = username.toLowerCase();
+    const player = byPlayer.get(key) ?? { username, bests: new Map() };
+    player.bests.set(game, best);
+    byPlayer.set(key, player);
+  }
+  return [...byPlayer].map(([key, { username, bests }]) => ({
+    username,
+    stats: { weeksPlayed: weeksBy.get(key) ?? 0, weeklyWins: winsBy.get(key) ?? 0 },
+    games: gameIds.map(game => ({ game, allTime: bests.get(game) ?? null, weekly: null }))
+  }));
+}
 
 /**
  * A player's bests in every game in gameIds, or null when they have none.

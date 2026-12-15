@@ -49,3 +49,13 @@ test('a profile from an older server without stats still works', () => {
   assert.deepEqual(earned(list), ['first_post']);
   assert.deepEqual(list.find(a => a.id === 'regular').progress, { current: 0, target: 4 });
 });
+
+test('showcase leaves out badges every board player has and ranks the rest', async () => {
+  const { showcase } = await import('../web/achievements.mjs');
+  const all = ['first_post', 'top_10', 'snake_50', 'regular', 'weekly_winner', 'champion', 'mines_clear'];
+  const { shown, hidden } = showcase(all);
+  assert.deepEqual(shown.map(b => b.id), ['champion', 'weekly_winner', 'regular']);
+  assert.deepEqual(hidden.map(b => b.id), ['snake_50', 'mines_clear']);
+  assert.deepEqual(showcase(['first_post', 'top_10']), { shown: [], hidden: [] });
+  assert.deepEqual(showcase(['not_a_badge', 'explorer']).shown.map(b => b.id), ['explorer']);
+});

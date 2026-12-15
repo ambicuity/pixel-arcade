@@ -93,3 +93,10 @@ export async function fetchPlayer(name) {
 export function profileHref(name) {
   return `/player/#${encodeURIComponent(name)}`;
 }
+
+// Earned achievement ids for many players: {players:[{username, badges}]}.
+export async function fetchBadges(names) {
+  const seen = new Set();
+  const unique = names.filter(n => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+  return request(`/v1/badges?names=${unique.map(encodeURIComponent).join(',')}`);
+}

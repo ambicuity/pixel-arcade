@@ -119,3 +119,10 @@ test('fetchPlayer encodes the name and profileHref builds the page link', async 
   assert.equal(calls[0].url, `${API_BASE}/v1/players/a_b`);
   assert.equal(profileHref('Ace-1'), '/player/#Ace-1');
 });
+
+test('fetchBadges sends each distinct name once', async t => {
+  const calls = mockFetch(t, () => reply(200, { success: true, data: { players: [] }, error: null }));
+  const { fetchBadges } = await import('../web/leaderboard.mjs');
+  assert.deepEqual(await fetchBadges(['amy', 'Bob', 'AMY']), { players: [] });
+  assert.equal(calls[0].url, `${API_BASE}/v1/badges?names=amy,Bob`);
+});
