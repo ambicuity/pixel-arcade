@@ -17,11 +17,13 @@ export function nextTab(current, key, order) {
 
 /**
  * Wires buttons with role="tab" and data-period to a panel.
+ * periods lists the tabs in order (default All time, This week); the
+ * leaderboard page adds 'lastweek'.
  * onChange(period) runs whenever the selection changes (not on setup).
  * Returns {select(period, {focus}), period}.
  */
-export function periodTabs({ tabs, panel, initial = 'alltime', onChange }) {
-  let current = PERIODS.includes(initial) ? initial : 'alltime';
+export function periodTabs({ tabs, panel, initial = 'alltime', periods = PERIODS, onChange }) {
+  let current = periods.includes(initial) ? initial : 'alltime';
 
   function paint(focus) {
     for (const tab of tabs) {
@@ -36,7 +38,7 @@ export function periodTabs({ tabs, panel, initial = 'alltime', onChange }) {
   }
 
   function select(period, { focus = false } = {}) {
-    if (!PERIODS.includes(period)) return;
+    if (!periods.includes(period)) return;
     const changed = period !== current;
     current = period;
     paint(focus);
@@ -46,7 +48,7 @@ export function periodTabs({ tabs, panel, initial = 'alltime', onChange }) {
   for (const tab of tabs) {
     tab.addEventListener('click', () => select(tab.dataset.period));
     tab.addEventListener('keydown', event => {
-      const next = nextTab(current, event.key, PERIODS);
+      const next = nextTab(current, event.key, periods);
       if (!next) return;
       // Keep arrow keys away from page-level handlers (such as game controls).
       event.preventDefault();

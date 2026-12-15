@@ -25,7 +25,18 @@ const winnersList=document.getElementById('winners-list');
 const winnersRange=document.getElementById('winners-range');
 const winnersStatus=document.getElementById('winners-status');
 let winnersRequest=0;
-const periodFromHash=()=>location.hash==='#weekly'?'weekly':'alltime';
+// The tabs this page offers. Kept local (not in tabs.mjs's PERIODS) so the
+// in-game Top 10 keeps its two tabs.
+const BOARD_PERIODS=['alltime','weekly','lastweek'];
+const periodFromHash=()=>{
+  const period=location.hash.slice(1);
+  return BOARD_PERIODS.includes(period)?period:'alltime';
+};
+const EMPTY={
+  alltime:'No scores yet. Be the first!',
+  weekly:'No scores this week yet. Be the first!',
+  lastweek:'No scores last week.'
+};
 let request=0;
 // Badges next to names, kept until Refresh.
 const nameBadges=createBadgeLoader();
@@ -81,10 +92,14 @@ function boardCard(game,entries,me,empty) {
   return card;
 }
 
-function showWeek(week) {
+function showWeek(week,period) {
   if(!weekInfo) return;
   weekInfo.hidden=!week;
   if(!week) return;
+  if(period==='lastweek') {
+    weekInfo.textContent=formatWeekRange(week.start)+' · Final standings';
+    return;
+  }
   const start=new Date(week.start+'T00:00:00Z').toLocaleDateString([], {day:'numeric',month:'short',timeZone:'UTC'});
   weekInfo.textContent='Week of '+start+' · '+formatResetsIn(week.resetsAt)+' (Mon 00:00 UTC)';
 }
@@ -98,10 +113,10 @@ async function load() {
     const [data]=await Promise.all([fetchAll(10,wanted),document.fonts.load('20px Upheav').catch(()=>null)]);
     if(mine!==request) return; // A newer tab or refresh superseded this one.
     const me=myName();
-    const empty=wanted==='weekly'?'No scores this week yet. Be the first!':'No scores yet. Be the first!';
+    const empty=EMPTY[wanted]||EMPTY.alltime;
     grid.replaceChildren(...data.games.filter(({game})=>Object.hasOwn(catalog,game))
       .map(({game,entries})=>boardCard(game,entries,me,empty)));
-    showWeek(data.week);
+    showWeek(data.week,wanted);
     status.textContent='';
     updated.textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
     nameBadges.decorate(grid,()=>mine===request,{tooltip:true});
@@ -159,11 +174,12 @@ const tabs=periodTabs({
   tabs:[...document.querySelectorAll('[role=tab]')],
   panel:grid,
   initial:periodFromHash(),
+  periods:BOARD_PERIODS,
   onChange(period) {
     // Clear the other period's cards so the two boards are never mixed up.
     grid.replaceChildren();
     if(weekInfo) weekInfo.hidden=true;
-    history.replaceState(null,'',period==='weekly'?'#weekly':location.pathname);
+    history.replaceState(null,'',period==='alltime'?location.pathname:'#'+period);
     load();
   }
 });

@@ -90,6 +90,33 @@ To stop a name from coming back, add the word to `web/username-filter.mjs`.
 Add a test to `tests/username-filter.test.mjs`, check for false positives
 against `/usr/share/dict/words`, then deploy the Worker and push the site.
 
+## House scores
+
+The boards start filled with clearly labelled house players (`CPU_Ace`,
+`CPU_Bolt` and so on), like the default high-score table on an arcade cabinet.
+Each board gets ten house runs for last week, this week and all time. Every
+house score sits below that game's score badge, so a player who earns the
+badge is above all of them. A real player who beats a house score simply
+ranks above it.
+
+`worker/scripts/house-scores.mjs` generates the rows for the weeks around the
+moment it runs, and `worker/test/house-scores.test.mjs` checks that each one
+is a run the Worker would accept. The SQL never overwrites an existing row.
+Run it again in a later week to fill that week's boards:
+
+```bash
+cd worker
+node scripts/house-scores.mjs > house.sql
+npx wrangler d1 execute pixel-arcade-leaderboard --remote --file=house.sql
+```
+
+To remove every house player from every board:
+
+```bash
+npx wrangler d1 execute pixel-arcade-leaderboard --remote \
+  --command "DELETE FROM bests WHERE username LIKE 'CPU\_%' ESCAPE '\'"
+```
+
 ## Configuration
 
 | Setting | Where | Notes |

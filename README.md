@@ -74,6 +74,7 @@ node --test "tests/*.test.mjs" "worker/test/*.test.mjs"
 | `tests/tabs.test.mjs` | the All time / This week tabs |
 | `worker/test/api.test.mjs` | every API route, against an in-memory SQLite D1 (`fake-d1.mjs`) |
 | `worker/test/week.test.mjs` | the Monday 00:00 UTC week boundaries |
+| `worker/test/house-scores.test.mjs` | the house scores that fill empty boards ([OPERATIONS.md](docs/OPERATIONS.md#house-scores)) |
 
 CI runs the same command on every push and pull request (Node 24), and deploys
 only if it passes.
@@ -87,13 +88,14 @@ only if it passes.
 | `web/index-pixel-block.html`, `web/pixelblocks.min.js`, `web/arcade.js` | Pixel Blocks. |
 | `web/block-scores.js` | Adapts Pixel Blocks' score requests (`/scores`, `/submit`, `/gameover`) to the Worker API. |
 | `web/leaderboard.mjs` | The API client. |
-| `web/leaderboard/`, `web/boards.mjs` | The all-games leaderboard page at `/leaderboard/`. |
+| `web/leaderboard/`, `web/boards.mjs` | The all-games leaderboard page at `/leaderboard/`, with All time, This week (`#weekly`) and Last week (`#lastweek`) tabs. |
 | `web/player/`, `web/profile.mjs` | Player profiles at `/player/#name`. |
 | `web/achievements.mjs`, `web/name-badges.mjs`, `web/winners.mjs` | Badges and weekly winners. Shared with the Worker. |
 | `web/username-filter.mjs` | The offensive-name filter. Shared with the Worker. |
 | `web/service-worker.js` | The offline cache. CI stamps it with the commit id. |
 | `worker/src/` | The Worker: routing and CORS (`index.js`), validation (`rules.js`), SQL (`store.js`), weeks (`week.js`). |
 | `worker/migrations/` | The D1 schema. |
+| `worker/scripts/house-scores.mjs` | Generates the house scores. |
 | `.github/workflows/pages.yml` | Runs the tests, then deploys `web/` to Pages on a push to `main`. |
 
 ## API
