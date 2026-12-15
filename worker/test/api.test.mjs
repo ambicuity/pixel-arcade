@@ -196,3 +196,41 @@ test('rejects offensive usernames on the server', async () => {
   assert.equal(res.status, 400);
   assert.equal((await res.json()).error, 'Please choose a different name.');
 });
+
+// ---- all-games leaderboard ----
+
+function allBoards(env, query = '') {
+  return worker.fetch(new Request(`${API}/v1/leaderboards${query}`, { headers: { Origin: SITE } }), env);
+}
+
+test('returns every game, including empty ones, in catalog order', async () => {
+  const env = makeEnv();
+  const res = await allBoards(env);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), SITE);
+  const { success, data } = await res.json();
+  assert.equal(success, true);
+  assert.deepEqual(data.games.map(g => g.game), Object.keys(GAMES));
+  assert.ok(data.games.every(g => Array.isArray(g.entries) && g.entries.length === 0));
+});
+
+test('ranks each game separately and applies the limit per game', async () => {
+  const env = makeEnv();
+  for (const [username, score] of [['amy', 5], ['ben', 9], ['cat', 7]]) {
+    await submit(env, run({ username, score, durationMs: 60000 }));
+  }
+  await submit(env, run({ game: 'mines', username: 'dan', score: 71, durationMs: 50000 }));
+  await submit(env, run({ game: 'mines', username: 'eve', score: 71, durationMs: 45000 }));
+
+  const { data } = await (await allBoards(env, '?limit=2')).json();
+  const byGame = Object.fromEntries(data.games.map(g => [g.game, g.entries]));
+  assert.deepEqual(byGame.snake.map(e => [e.rank, e.username, e.score]), [[1, 'ben', 9], [2, 'cat', 7]]);
+  assert.deepEqual(byGame.mines.map(e => [e.rank, e.username]), [[1, 'eve'], [2, 'dan']]);
+  assert.deepEqual(Object.keys(byGame.snake[0]).sort(), ['createdAt', 'durationMs', 'rank', 'score', 'username']);
+  assert.equal(byGame.breaker.length, 0);
+});
+
+test('all-games endpoint only allows GET', async () => {
+  const res = await worker.fetch(new Request(`${API}/v1/leaderboards`, { method: 'POST' }), makeEnv());
+  assert.equal(res.status, 405);
+});

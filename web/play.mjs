@@ -1,7 +1,7 @@
 import {configure,prepare,cue,silence} from './sound.mjs';
 import {catalog,create,act,tick} from './games.mjs';
 import {paint,thumbnail} from './art.mjs';
-import {fetchTop,submitScore,formatDuration,NAME_PATTERN} from './leaderboard.mjs';
+import {fetchTop,submitScore,formatScore,NAME_PATTERN} from './leaderboard.mjs';
 import {isOffensiveName} from './username-filter.mjs';
 
 const byId=id=>document.getElementById(id);
@@ -117,7 +117,7 @@ function renderRanks(id,entries) {
     const rank=document.createElement('span'), who=document.createElement('span'), pts=document.createElement('span');
     rank.textContent=entry.rank+'.';
     who.textContent=entry.username;
-    pts.textContent=id==='mines'?entry.score+' · '+formatDuration(entry.durationMs):String(entry.score);
+    pts.textContent=formatScore(id,entry);
     item.append(rank,who,pts);
     return item;
   }));

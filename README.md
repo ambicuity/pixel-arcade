@@ -18,6 +18,7 @@ browser ──static files──▶ GitHub Pages (web/)
 |---|---|
 | `web/` | The static site. No build step; ES modules served as-is. |
 | `web/leaderboard.mjs` | Leaderboard API client (`API_BASE` switches to `127.0.0.1:8787` on localhost). |
+| `web/leaderboard/`, `web/boards.mjs` | The all-games leaderboard page at `/leaderboard/`. |
 | `worker/src/` | Worker: routing/CORS (`index.js`), validation (`rules.js`), SQL (`store.js`). |
 | `worker/migrations/` | D1 schema. |
 | `tests/`, `worker/test/` | `node:test` suites (games, client, API with an in-memory SQLite D1). |
@@ -50,6 +51,7 @@ Every response is `{success, data, error}`.
 |---|---|---|
 | GET | `/health` | Liveness. |
 | GET | `/v1/leaderboard/:game?limit=10` | Top runs (max 50), ordered by score, then shorter play time, then earliest. |
+| GET | `/v1/leaderboards?limit=10` | Top runs for all six games in one call (one SQL query), used by `/leaderboard/`. |
 | POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps each player's best run per game. |
 
 Server-side protection:

@@ -2,12 +2,13 @@
 //
 //   GET  /health                      -> liveness check
 //   GET  /v1/leaderboard/:game?limit=  -> top scores for one game
+//   GET  /v1/leaderboards?limit=       -> top scores for every game
 //   POST /v1/scores                    -> record a run {game, username, score, durationMs}
 //
 // Every JSON response uses the envelope {success, data, error}.
 
-import { isGame, parseLimit, validateSubmission } from './rules.js';
-import { recordScore, topScores } from './store.js';
+import { GAMES, isGame, parseLimit, validateSubmission } from './rules.js';
+import { recordScore, topScores, topScoresAll } from './store.js';
 
 const MAX_BODY_BYTES = 1024;
 
@@ -67,6 +68,12 @@ async function handleLeaderboard(env, url, game, cors) {
   return ok({ game, entries }, cors);
 }
 
+async function handleAllLeaderboards(env, url, cors) {
+  const limit = parseLimit(url.searchParams.get('limit'));
+  const games = await topScoresAll(env.DB, Object.keys(GAMES), limit);
+  return ok({ games }, cors);
+}
+
 async function handleSubmit(env, request, cors) {
   // Browsers always send Origin on cross-site POSTs; only accept our own site.
   if (!cors['Access-Control-Allow-Origin']) return fail(403, 'Origin not allowed.', cors);
@@ -96,6 +103,10 @@ async function route(request, env, cors) {
   if (board) {
     if (method !== 'GET') return fail(405, 'Method not allowed.', cors);
     return handleLeaderboard(env, url, board[1], cors);
+  }
+  if (pathname === '/v1/leaderboards') {
+    if (method !== 'GET') return fail(405, 'Method not allowed.', cors);
+    return handleAllLeaderboards(env, url, cors);
   }
   if (pathname === '/v1/scores') {
     if (method !== 'POST') return fail(405, 'Method not allowed.', cors);

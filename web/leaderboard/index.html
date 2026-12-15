@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://pixel-arcade-api.riteshrana.engineer http://127.0.0.1:8787; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#061531">
+<meta name="description" content="Pixel Arcade leaderboards: the top 10 players in Snake, Breaker, Merge, Stack, Wings and Mines.">
+<link rel="canonical" href="https://pixel-arcade.riteshrana.engineer/leaderboard/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pixel Arcade Leaderboards">
+<meta property="og:description" content="Top 10 players in all six Pixel Arcade games.">
+<meta property="og:url" content="https://pixel-arcade.riteshrana.engineer/leaderboard/">
+<meta property="og:image" content="https://pixel-arcade.riteshrana.engineer/logo512.png">
+<title>Leaderboards | Pixel Arcade</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/logo512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/games.css">
+<script type="module" src="/boards.mjs"></script>
+</head>
+<body>
+<main class="boards-page">
+<header><a href="/">‹ Games</a><button id="refresh" type="button">Refresh</button></header>
+<h1>Leader<span>boards</span></h1>
+<p id="boards-status" role="status">Loading…</p>
+<div id="boards"></div>
+<p class="site-note" id="boards-updated"></p>
+<noscript><p>The leaderboards need JavaScript to load.</p></noscript>
+</main>
+</body>
+</html>

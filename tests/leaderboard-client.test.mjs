@@ -52,3 +52,17 @@ test('formats durations and validates names like the server', () => {
   assert.ok(!NAME_PATTERN.test('no'));
   assert.ok(!NAME_PATTERN.test('bad name'));
 });
+
+test('fetchAll requests every board in one call', async t => {
+  const games = [{ game: 'snake', entries: [] }];
+  const calls = mockFetch(t, () => reply(200, { success: true, data: { games }, error: null }));
+  const { fetchAll } = await import('../web/leaderboard.mjs');
+  assert.deepEqual(await fetchAll(), { games });
+  assert.equal(calls[0].url, `${API_BASE}/v1/leaderboards?limit=10`);
+});
+
+test('formatScore shows Mines with its clear time', async () => {
+  const { formatScore } = await import('../web/leaderboard.mjs');
+  assert.equal(formatScore('snake', { score: 42, durationMs: 1000 }), '42');
+  assert.equal(formatScore('mines', { score: 71, durationMs: 83000 }), '71 · 1:23');
+});

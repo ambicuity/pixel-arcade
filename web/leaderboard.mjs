@@ -30,6 +30,10 @@ export function fetchTop(game, limit = 10) {
   return request(`/v1/leaderboard/${encodeURIComponent(game)}?limit=${limit}`);
 }
 
+export function fetchAll(limit = 10) {
+  return request(`/v1/leaderboards?limit=${limit}`);
+}
+
 export function submitScore({ game, username, score, durationMs }) {
   return request('/v1/scores', {
     method: 'POST',
@@ -43,4 +47,9 @@ export function formatDuration(ms) {
   const minutes = Math.floor(total / 60);
   const seconds = String(total % 60).padStart(2, '0');
   return `${minutes}:${seconds}`;
+}
+
+// Mines ranks ties by clear time, so its board shows the time too.
+export function formatScore(game, { score, durationMs }) {
+  return game === 'mines' ? `${score} · ${formatDuration(durationMs)}` : String(score);
 }

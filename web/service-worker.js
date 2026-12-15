@@ -2,10 +2,10 @@
 // Code (HTML/JS/CSS/manifest) is network-first so deploys reach players
 // immediately; media (sounds, images, font) is cache-first. The leaderboard
 // API is cross-origin and never cached here.
-const CACHE = 'pixel-arcade-v2';
+const CACHE = 'pixel-arcade-v3';
 const SOUNDS = ['select','start','pause','resume','win','loss','turn','fruit','wall','paddle','brick',
   'miss','slide','merge','drop','perfect','flap','gate','flag','unflag','reveal','cascade','mine'];
-const CORE = ['/', '/index.html', '/games.css', '/play.mjs', '/games.mjs', '/art.mjs', '/sound.mjs',
+const CORE = ['/', '/index.html', '/leaderboard/', '/boards.mjs', '/games.css', '/play.mjs', '/games.mjs', '/art.mjs', '/sound.mjs',
   '/leaderboard.mjs', '/username-filter.mjs', '/manifest.webmanifest', '/favicon.ico', '/logo512.png', '/moonlake.jpg',
   '/upheavtt.ttf', ...SOUNDS.map(name => `/sfx/arcade/${name}.wav`)];
 const CODE = /\.(?:html|mjs|js|css|webmanifest)$|\/$/;
