@@ -172,3 +172,15 @@ header:has(#back[hidden]){justify-content:flex-end}
 .winners__status:empty{display:none}
 @media(max-width:900px){.winners__list{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:420px){.winners__list{grid-template-columns:repeat(2,1fr)}}
+
+/* Home page: last week's winners banner */
+.winners-banner{display:flex;flex-direction:column;align-items:center;gap:8px;margin:-12px 0 22px;padding:10px 14px;background:#091b3cf2;border:2px solid #ffd767;border-radius:6px;box-shadow:inset 0 3px #ffffff16,0 4px #041432}
+.winners-banner__title{margin:0;font-size:20px;color:#ffda52;max-width:none}
+.winners-banner__range{color:#c1eaff;font-size:15px;margin-left:6px}
+.winners-banner__list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.winners-banner__list li{display:flex;gap:6px;align-items:baseline;background:#061633;border:1px solid #2b5590;border-radius:999px;padding:4px 12px;font-size:15px;max-width:100%}
+.winners-banner__list strong{color:#9dcdfc}
+.winners-banner__list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winners-banner__list li.me{border-color:#ffda52;color:#ffda52}
+.winners-banner__link{min-height:36px;padding:3px 12px;font-size:15px}
+@media(max-width:800px){.winners-banner{margin:-6px 0 16px}.winners-banner__title{font-size:17px}.winners-banner__list li{font-size:14px}}

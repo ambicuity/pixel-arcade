@@ -3,6 +3,7 @@ import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
 import {fetchAll,formatScore,formatResetsIn,formatWeekRange} from './leaderboard.mjs';
 import {periodTabs} from './tabs.mjs';
+import {loadLastWeekWinners} from './winners.mjs';
 
 const grid=document.getElementById('boards');
 const status=document.getElementById('boards-status');
@@ -120,13 +121,12 @@ async function loadWinners() {
   const mine=++winnersRequest;
   winnersStatus.textContent='Loading…';
   try {
-    const {games,week}=await fetchAll(1,'lastweek');
+    const {week,all,winners:won}=await loadLastWeekWinners(Object.keys(catalog));
     if(mine!==winnersRequest) return;
     const me=myName();
-    const shown=games.filter(({game})=>Object.hasOwn(catalog,game));
     winnersRange.textContent=formatWeekRange(week.start);
-    const anyWinner=shown.some(({entries})=>entries.length);
-    winnersList.replaceChildren(...(anyWinner?shown.map(({game,entries})=>winnerTile(game,entries[0],me)):[]));
+    const anyWinner=won.length>0;
+    winnersList.replaceChildren(...(anyWinner?all.map(({game,entry})=>winnerTile(game,entry,me)):[]));
     winnersStatus.textContent=anyWinner?'':'No winners last week. Top this week\'s board to be the first!';
   } catch(error) {
     if(mine!==winnersRequest) return;

@@ -1,8 +1,9 @@
 import {configure,prepare,cue,silence} from './sound.mjs';
 import {catalog,create,act,tick} from './games.mjs';
 import {paint,thumbnail} from './art.mjs';
-import {fetchTop,submitScore,formatScore,formatResetsIn,describeSaved,NAME_PATTERN} from './leaderboard.mjs';
+import {fetchTop,submitScore,formatScore,formatResetsIn,formatWeekRange,describeSaved,NAME_PATTERN} from './leaderboard.mjs';
 import {periodTabs} from './tabs.mjs';
+import {loadLastWeekWinners} from './winners.mjs';
 import {isOffensiveName} from './username-filter.mjs';
 
 const byId=id=>document.getElementById(id);
@@ -44,6 +45,32 @@ volume.oninput=()=>{
 };
 volume.onchange=()=>cue('select');
 setSound();
+
+// Home page banner with last week's #1 in each game. Decorative: it stays
+// hidden when there are no winners, or when it cannot load (logged only).
+async function winnersBanner() {
+  const banner=byId('winners-banner'), list=byId('winners-banner-list');
+  if(!banner||!list) return; // Older cached page without the banner.
+  try {
+    const {week,winners}=await loadLastWeekWinners(Object.keys(catalog));
+    if(!winners.length) return;
+    const me=(get('name')||'').toLowerCase();
+    list.replaceChildren(...winners.map(({game,entry})=>{
+      const chip=document.createElement('li');
+      if(entry.username.toLowerCase()===me) chip.className='me';
+      const name=document.createElement('strong'), who=document.createElement('span');
+      name.textContent=catalog[game][0];
+      who.textContent=entry.username+' · '+formatScore(game,entry);
+      who.title=entry.username;
+      chip.append(name,who);
+      return chip;
+    }));
+    byId('winners-banner-range').textContent=formatWeekRange(week.start);
+    banner.hidden=false;
+  } catch(error) {
+    console.warn('Last week\'s winners unavailable',error);
+  }
+}
 
 function library() {
   const cards=byId('cards');
@@ -347,6 +374,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden) autoPause(
 window.addEventListener('hashchange',route);
 document.fonts.load('20px Upheav').then(()=>{if(phase==='library') library();else draw();});
 route();
+winnersBanner();
 
 if('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Offline cache unavailable',error));
