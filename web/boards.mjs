@@ -2,6 +2,7 @@
 import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';
 import {fetchAll,formatScore,formatResetsIn} from './leaderboard.mjs';
+import {periodTabs} from './tabs.mjs';
 
 const grid=document.getElementById('boards');
 const status=document.getElementById('boards-status');
@@ -10,9 +11,7 @@ const refresh=document.getElementById('refresh');
 // During a deploy the CDN can briefly pair this script with an older page,
 // so the tab and week elements are optional: the boards still render.
 const weekInfo=document.getElementById('week-info');
-const tabs=[...document.querySelectorAll('[role=tab]')];
-const PERIODS=['alltime','weekly'];
-let period=location.hash==='#weekly'?'weekly':'alltime';
+const periodFromHash=()=>location.hash==='#weekly'?'weekly':'alltime';
 let request=0;
 
 function myName() {
@@ -67,7 +66,7 @@ function showWeek(week) {
 }
 
 async function load() {
-  const mine=++request, wanted=period;
+  const mine=++request, wanted=tabs.period;
   refresh.disabled=true;
   status.textContent='Loading…';
   try {
@@ -89,41 +88,22 @@ async function load() {
   }
 }
 
-function selectTab(next,{focus=false}={}) {
-  period=next;
-  for(const tab of tabs) {
-    const selected=tab.dataset.period===next;
-    tab.setAttribute('aria-selected',String(selected));
-    tab.tabIndex=selected?0:-1;
-    if(selected) {
-      grid.setAttribute('aria-labelledby',tab.id);
-      if(focus) tab.focus();
-    }
+const tabs=periodTabs({
+  tabs:[...document.querySelectorAll('[role=tab]')],
+  panel:grid,
+  initial:periodFromHash(),
+  onChange(period) {
+    // Clear the other period's cards so the two boards are never mixed up.
+    grid.replaceChildren();
+    if(weekInfo) weekInfo.hidden=true;
+    history.replaceState(null,'',period==='weekly'?'#weekly':location.pathname);
+    load();
   }
-  // Clear the other period's cards so the two boards are never mixed up.
-  grid.replaceChildren();
-  if(weekInfo) weekInfo.hidden=true;
-  history.replaceState(null,'',next==='weekly'?'#weekly':location.pathname);
-  load();
-}
-
-for(const tab of tabs) {
-  tab.onclick=()=>{if(tab.dataset.period!==period) selectTab(tab.dataset.period);};
-  tab.onkeydown=e=>{
-    const step={ArrowRight:1,ArrowLeft:-1}[e.key];
-    if(!step) return;
-    e.preventDefault();
-    const next=PERIODS[(PERIODS.indexOf(period)+step+PERIODS.length)%PERIODS.length];
-    selectTab(next,{focus:true});
-  };
-}
-window.addEventListener('hashchange',()=>{
-  const next=location.hash==='#weekly'?'weekly':'alltime';
-  if(next!==period) selectTab(next);
 });
+window.addEventListener('hashchange',()=>tabs.select(periodFromHash()));
 
 refresh.onclick=load;
-selectTab(period);
+load();
 
 if('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Offline cache unavailable',error));

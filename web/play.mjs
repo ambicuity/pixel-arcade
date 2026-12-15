@@ -1,7 +1,8 @@
 import {configure,prepare,cue,silence} from './sound.mjs';
 import {catalog,create,act,tick} from './games.mjs';
 import {paint,thumbnail} from './art.mjs';
-import {fetchTop,submitScore,formatScore,describeSaved,NAME_PATTERN} from './leaderboard.mjs';
+import {fetchTop,submitScore,formatScore,formatResetsIn,describeSaved,NAME_PATTERN} from './leaderboard.mjs';
+import {periodTabs} from './tabs.mjs';
 import {isOffensiveName} from './username-filter.mjs';
 
 const byId=id=>document.getElementById(id);
@@ -9,6 +10,8 @@ const board=byId('board'), cover=byId('cover'), start=byId('start'), pad=byId('p
 const pause=byId('pause'), restart=byId('restart'), sound=byId('sound');
 const form=byId('submit'), nameInput=byId('name'), submitStatus=byId('submit-status');
 const ranksList=byId('ranks-list'), ranksStatus=byId('ranks-status');
+// Optional: an older cached page (mid-deploy) may not have these yet.
+const ranksWeek=byId('ranks-week');
 let state,phase,record,frame,previous,elapsed,gesture,flagging;
 // Active play time for the current run, excluding pauses.
 let runMs=0, runStart=null;
@@ -96,16 +99,41 @@ function stopClock() {
 }
 
 // ---- Leaderboard ----
+// The Top 10 panel's All time / This week tabs; the choice is remembered.
+const ranksTabButtons=[...document.querySelectorAll('#ranks [role=tab]')];
+const ranksTabs=periodTabs({
+  tabs:ranksTabButtons,
+  panel:byId('ranks-panel'),
+  // Without visible tabs (older cached page) always show all-time, so the list matches its heading.
+  initial:ranksTabButtons.length?get('ranksPeriod')||'alltime':'alltime',
+  onChange(period) {
+    save('ranksPeriod',period);
+    if(Object.hasOwn(catalog,location.hash.slice(1))) loadRanks(location.hash.slice(1));
+  }
+});
+let ranksRequest=0, ranksShown='';
+function showRanksWeek(week) {
+  if(!ranksWeek) return;
+  ranksWeek.hidden=!week;
+  if(week) ranksWeek.textContent=formatResetsIn(week.resetsAt)+' (Mon 00:00 UTC)';
+}
 async function loadRanks(id) {
+  const mine=++ranksRequest, period=ranksTabs.period, key=id+'/'+period;
+  // Never show one game's or period's list under another's heading.
+  if(ranksShown!==key) {ranksList.replaceChildren();showRanksWeek(null);ranksShown='';}
   ranksStatus.textContent='Loading…';
   try {
-    const {entries}=await fetchTop(id);
-    if(location.hash.slice(1)!==id) return;
+    const {entries,week}=await fetchTop(id,10,period);
+    if(mine!==ranksRequest) return; // A newer game, tab or refresh took over.
     renderRanks(id,entries);
-    ranksStatus.textContent=entries.length?'':'No scores yet. Be the first!';
+    showRanksWeek(week);
+    ranksShown=key;
+    ranksStatus.textContent=entries.length?'':period==='weekly'?'No scores this week yet. Be the first!':'No scores yet. Be the first!';
   } catch(error) {
-    if(location.hash.slice(1)!==id) return;
+    if(mine!==ranksRequest) return;
     ranksList.replaceChildren();
+    showRanksWeek(null);
+    ranksShown='';
     ranksStatus.textContent=error.message;
   }
 }
