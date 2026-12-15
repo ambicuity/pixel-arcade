@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nextTab, PERIODS } from '../web/tabs.mjs';

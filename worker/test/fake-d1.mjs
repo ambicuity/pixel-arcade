@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Minimal in-memory stand-in for the D1 binding, backed by node:sqlite,
 // so the Worker's real SQL runs in tests with no extra dependencies.
 import { DatabaseSync } from 'node:sqlite';

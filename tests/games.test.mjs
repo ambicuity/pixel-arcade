@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create,act,tick,count} from '../web/games.mjs';
@@ -99,4 +100,65 @@ test('arcade scores signal game-specific effects, independent of personal bests'
   mines.bombs=new Set([0,1,2,3,4,5,6,7,8,9]);act(mines,'reveal',10);act(mines,'reveal',80);
   assert.deepEqual(cues,['fruit','turn','brick','paddle','wall','miss','slide','merge',
     'perfect','drop','flap','gate','flag','unflag','reveal','cascade']);
+});
+
+// ---- Blocks (the falling-shape game) ----
+test('blocks fall, lock on the floor and bring in the next piece',()=>{
+  const s=create('classic');
+  s.piece={type:'O',color:3,rotation:0,x:3,y:14};
+  run(s,120);
+  assert.equal(s.piece.y,15);
+  run(s,120);
+  assert.ok(s.rows[16].some(Boolean));
+  assert.equal(s.piece.y,0);
+});
+test('blocks keep to the walls and turn in place',()=>{
+  const s=create('classic');
+  s.piece={type:'I',color:6,rotation:0,x:0,y:0};
+  act(s,'left');
+  assert.equal(s.piece.x,0);
+  act(s,'right');
+  assert.equal(s.piece.x,1);
+  s.piece={type:'I',color:6,rotation:0,x:3,y:0};
+  act(s,'rotate');
+  assert.equal(s.piece.rotation,1);
+});
+test('blocks clear a full row and score it',()=>{
+  const s=create('classic');
+  s.rows[17]=Array(10).fill(5);
+  s.rows[17][5]=0;
+  s.piece={type:'I',color:6,rotation:1,x:3,y:14};
+  run(s,120);
+  assert.equal(s.lines,1);
+  assert.equal(s.score,100);
+  assert.equal(s.rows[17][5],6);
+});
+test('blocks end the run when the top rows fill up',()=>{
+  const s=create('classic');
+  // The top row is one cell short of full, and the row below blocks every shape.
+  s.rows[0]=Array(10).fill(5);s.rows[0][9]=0;
+  for(const x of [3,4,5,6]) s.rows[1][x]=5;
+  s.piece={type:'I',color:6,rotation:0,x:3,y:0};
+  act(s,'drop');
+  assert.equal(s.end,'Game over');
+});
+test('blocks hard drop scores the distance and lands on the floor',()=>{
+  const s=create('classic');
+  s.piece={type:'O',color:3,rotation:0,x:3,y:0};
+  act(s,'drop');
+  assert.ok(s.score>0);
+  assert.ok(s.rows[17].some(Boolean));
+  assert.equal(s.piece.y,0);
+});
+test('blocks clear several full rows at once and keep the board 18 rows tall',()=>{
+  const s=create('classic');
+  for(const r of [14,15,16,17]) {s.rows[r]=Array(10).fill(5);s.rows[r][0]=0;}
+  s.rows[13][4]=2;
+  s.piece={type:'I',color:6,rotation:1,x:-2,y:0};
+  act(s,'drop');
+  assert.equal(s.lines,4);
+  assert.equal(s.rows.length,18);
+  assert.equal(s.rows.filter(r=>r.every(Boolean)).length,0);
+  // The cell above the cleared rows falls four rows, to the floor.
+  assert.equal(s.rows[17][4],2);
 });

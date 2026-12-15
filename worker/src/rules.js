@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Server-side validation for score submissions.
 // Scores come from the browser, so these checks reject impossible values and
 // junk input. They cannot prove a score was earned (no client game is
@@ -14,6 +15,7 @@ export const MAX_LIMIT = 50;
 // maxScore: the highest score the game rules allow.
 // msPerPoint: a generous lower bound on play time per point.
 export const GAMES = Object.freeze({
+  classic: Object.freeze({ maxScore: 250000, msPerPoint: 1 }),  // 10x18 board, a row is worth 100-800 x level
   snake: Object.freeze({ maxScore: 319, msPerPoint: 75 }),       // 18x18 board, 5-cell start, >=75 ms per step
   breaker: Object.freeze({ maxScore: 400, msPerPoint: 5 }),      // 40 bricks x 10 points
   merge: Object.freeze({ maxScore: 60000, msPerPoint: 0.5 }),    // reaching 2048 ends the run

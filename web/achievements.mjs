@@ -1,8 +1,10 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Achievement badges for player profiles. Every badge is worked out from the
 // profile API response ({stats, games:[{game, allTime}]}), so nothing extra is
 // stored: a badge appears as soon as the run that earns it is on the board.
 
 const SCORE_GOALS = Object.freeze([
+  { id: 'classic_5000', game: 'classic', target: 5000, icon: '🧩', name: 'Block Player', description: 'Score 5,000 in Blocks.' },
   { id: 'snake_50', game: 'snake', target: 50, icon: '🐍', name: 'Long Snake', description: 'Score 50 in Snake.' },
   { id: 'breaker_clear', game: 'breaker', target: 400, icon: '🧱', name: 'Wall Breaker', description: 'Clear every brick in Breaker.' },
   { id: 'merge_10k', game: 'merge', target: 10000, icon: '🔢', name: 'Big Merger', description: 'Score 10,000 in Merge.' },
@@ -19,7 +21,7 @@ const scoreIn = (games, id) => games.find(g => g.game === id)?.allTime?.score ??
 const RULES = Object.freeze([
   { id: 'first_post', icon: '🎮', name: 'First Post', description: 'Post a score to the leaderboard.', target: 1,
     current: p => Math.min(1, played(p.games).length) },
-  { id: 'explorer', icon: '🧭', name: 'Explorer', description: 'Post a score in all six games.', target: 6,
+  { id: 'explorer', icon: '🧭', name: 'Explorer', description: 'Post a score in all seven games.', target: 7,
     current: p => played(p.games).length },
   { id: 'regular', icon: '📅', name: 'Regular', description: 'Play in 4 different weeks.', target: 4,
     current: p => p.stats?.weeksPlayed ?? 0 },
@@ -94,7 +96,7 @@ export function badgeDetail(badge, profile, names) {
     case 'first_post':
       return [`Posted in ${played(games).length} of ${games.length} games`];
     case 'explorer': {
-      if (badge.earned) return ['Played all six games'];
+      if (badge.earned) return ['Played all seven games'];
       const done = played(games).map(g => names[g.game]);
       const left = games.filter(g => !g.allTime).map(g => names[g.game]);
       return [`Played: ${done.join(', ') || 'none yet'}`, `Still to play: ${left.join(', ')}`];

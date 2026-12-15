@@ -1,6 +1,8 @@
+<!-- Made By Ritesh Rana, contact@riteshrana.engineer -->
+
 # Pixel Arcade
 
-Six pixel-art games (Snake, Breaker, Merge, Stack, Wings and Mines) with
+Seven pixel-art games (Blocks, Snake, Breaker, Merge, Stack, Wings and Mines) with
 online leaderboards.
 
 - Site: https://pixel-arcade.riteshrana.engineer (GitHub Pages, `web/`)
@@ -56,7 +58,7 @@ the week's Monday date. Past weeks stay in the table; they are small, and could 
 |---|---|---|
 | GET | `/health` | Liveness. |
 | GET | `/v1/leaderboard/:game?limit=10&period=alltime` | Top runs (max 50), ordered by score, then shorter play time, then earliest. `period=weekly` gives this week's board. |
-| GET | `/v1/leaderboards?limit=10&period=alltime` | Top runs for all six games in one call (one SQL query), used by `/leaderboard/`. `period=weekly` or `lastweek` responses add `week: {start, resetsAt}` (for last week, `resetsAt` is when it ended). |
+| GET | `/v1/leaderboards?limit=10&period=alltime` | Top runs for all seven games in one call (one SQL query), used by `/leaderboard/`. `period=weekly` or `lastweek` responses add `week: {start, resetsAt}` (for last week, `resetsAt` is when it ended). |
 | `GET /v1/players/:name` | A player's best score and rank in every game, all time and this week: `{username, week, stats: {weeksPlayed, weeklyWins}, games: [{game, allTime, weekly}]}` (entries are `null` when not played; `weeklyWins` counts finished weeks only). Profile achievement badges are worked out from this response in `web/achievements.mjs`. Names match case-insensitively; 404 when the player has no scores. |
 | `GET /v1/badges?names=a,b,c` | Earned achievement ids for up to 60 players (case-insensitive, duplicates count once): `{players: [{username, badges}]}`; unknown names are left out. Used for the badges next to names on the leaderboard page and in each game's Top 10. |
 | POST | `/v1/scores` | Body `{game, username, score, durationMs}`. Keeps each player's best run per game, all-time and for the current week. Returns all-time `rank` plus `weekly: {rank, isPersonalBest, best}`. |

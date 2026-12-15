@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 import {configure,prepare,cue,silence} from './sound.mjs';
 import {catalog,create,act,tick} from './games.mjs';
 import {paint,thumbnail} from './art.mjs';
@@ -310,6 +311,11 @@ function send(key,n) {
   if(phase!=='running') return;
   act(state,key,n);finishFrame();
 }
+// A single move (swipe or keyboard-activated pad button): never left held down.
+function tap(key) {
+  send(key);
+  state.held?.delete(key);
+}
 function setFlag(value) {
   flagging=value;
   if(state.id==='mines') {
@@ -320,12 +326,14 @@ function setFlag(value) {
 function makePad() {
   pad.replaceChildren();
   const id=state.id;
-  const keys={snake:['left','up','down','right'],merge:['left','up','down','right'],
+  const keys={classic:['left','right','rotate','drop'],snake:['left','up','down','right'],
+    merge:['left','up','down','right'],
     breaker:['left','right'],stack:['Drop'],wings:['Flap'],mines:['Reveal','Flag']}[id];
+  const labels={rotate:'Rotate',drop:'Drop',Flap:'Flap',Drop:'Drop',Reveal:'Reveal',Flag:'Flag'};
   for(const key of keys) {
     const b=document.createElement('button');
     const arrow={left:'←',up:'↑',down:'↓',right:'→'}[key];
-    b.textContent=arrow||key;
+    b.textContent=arrow||labels[key]||key;
     if(arrow) {b.className='arrow';b.setAttribute('aria-label',key);}
     if(id==='mines') b.onclick=()=>{setFlag(key==='Flag');cue('select');};
     else {
@@ -336,7 +344,7 @@ function makePad() {
       b.onclick=e=>{
         if(e.detail!==0) return;
         if(id==='breaker') send('move',state.paddle+(key==='left'?-28:28));
-        else send(key);
+        else tap(key);
       };
     }
     pad.append(b);
@@ -366,6 +374,11 @@ board.onpointerup=e=>{
   gesture=null;
   if(state.id==='mines'&&x>=0&&x<360&&y>=0&&y<360&&Math.hypot(dx,dy)<16)
     send(flagging||button===2?'flag':'reveal',Math.floor(x/40)+9*Math.floor(y/40));
+  if(state.id==='classic') {
+    if(Math.hypot(dx,dy)<16) send('rotate');
+    else if(Math.abs(dx)>Math.abs(dy)) tap(dx>0?'right':'left');
+    else if(dy>14) send('drop');
+  }
   if(['snake','merge'].includes(state.id)&&Math.max(Math.abs(dx),Math.abs(dy))>14)
     send(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');
 };
@@ -385,9 +398,15 @@ window.addEventListener('keydown',e=>{
   }
   if(key.startsWith('arrow')) {
     e.preventDefault();
-    if(!e.repeat&&!['stack','wings'].includes(state.id)) send(key.slice(5));
+    const dir=key.slice(5);
+    // Stack and Wings ignore arrows. In Blocks, holding down soft-drops the
+    // piece; sideways moves repeat inside the game while the key is held.
+    if(['stack','wings'].includes(state.id)) return;
+    if(!e.repeat||(state.id==='classic'&&dir==='down')) send(dir);
   } else if(state.id==='mines'&&['f','enter',' '].includes(key)) {
     e.preventDefault();if(!e.repeat) send(key==='f'?'flag':'reveal');
+  } else if(state.id==='classic'&&key===' ') {
+    e.preventDefault();if(!e.repeat) send('drop');
   } else if(['stack','wings'].includes(state.id)&&key===' ') {
     e.preventDefault();if(!e.repeat) send('tap');
   }

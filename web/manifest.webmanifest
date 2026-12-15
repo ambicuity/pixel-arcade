@@ -1,7 +1,8 @@
 {
+  "author": "Ritesh Rana <contact@riteshrana.engineer>",
   "name": "Pixel Arcade",
   "short_name": "Pixel Arcade",
-  "description": "Six pixel-art arcade games with online leaderboards.",
+  "description": "Seven pixel-art arcade games with online leaderboards.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

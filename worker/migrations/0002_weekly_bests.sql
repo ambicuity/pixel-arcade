@@ -1,3 +1,4 @@
+-- Made By Ritesh Rana, contact@riteshrana.engineer
 -- Best run per player, per game, per period. period is 'all' for the
 -- all-time board, or the Monday (UTC, YYYY-MM-DD) that starts a weekly board.
 -- A run updates both its 'all' row and its week's row, so a weekly board keeps

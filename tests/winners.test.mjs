@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pickWinners } from '../web/winners.mjs';

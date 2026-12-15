@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Badge icons next to player names, shared by the leaderboard page and the
 // in-game Top 10. Lists render first with empty slots (badgeSlot), then
 // decorate() fills every slot from one request. Decorative: on failure the

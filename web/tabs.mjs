@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Shared "All time / This week" tab switch (WAI-ARIA tabs pattern), used by
 // the leaderboard page and the in-game Top 10 panel.
 export const PERIODS = Object.freeze(['alltime', 'weekly']);

@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Client for the leaderboard Worker. All errors become user-readable messages.
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 export const API_BASE = LOCAL_HOSTS.has(globalThis.location?.hostname)

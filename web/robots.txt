@@ -1,2 +1,3 @@
+# Made By Ritesh Rana, contact@riteshrana.engineer
 User-agent: *
 Allow: /

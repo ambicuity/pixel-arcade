@@ -1,4 +1,5 @@
 {
+  // Made By Ritesh Rana, contact@riteshrana.engineer
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "pixel-arcade-leaderboard",
   "main": "src/index.js",

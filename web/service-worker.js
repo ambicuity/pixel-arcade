@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Offline support for Pixel Arcade.
 // Code (HTML/JS/CSS/manifest) is network-first so deploys reach players
 // immediately; media (sounds, images, font) is cache-first. The leaderboard

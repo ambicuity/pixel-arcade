@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
@@ -22,6 +23,7 @@ function board(env, game, query = '') {
   return worker.fetch(new Request(`${API}/v1/leaderboard/${game}${query}`, { headers: { Origin: SITE } }), env);
 }
 
+const snakeOf = body => body.data.games.find(g => g.game === 'snake');
 const run = (overrides = {}) => ({ game: 'snake', username: 'pixel_ace', score: 20, durationMs: 30000, ...overrides });
 
 // ---- validation rules ----
@@ -263,10 +265,10 @@ test('weekly board keeps this week\'s best even when lower than the all-time bes
   const all = await (await allBoards(env)).json();
   const week = await (await weeklyBoards(env)).json();
   assert.equal(all.data.period, 'alltime');
-  assert.equal(all.data.games[0].entries[0].score, 50);
+  assert.equal(snakeOf(all).entries[0].score, 50);
   assert.equal(week.data.period, 'weekly');
   assert.deepEqual(week.data.week, { start: '2026-12-14', resetsAt: '2026-12-21T00:00:00.000Z' });
-  assert.equal(week.data.games[0].entries[0].score, 20);
+  assert.equal(snakeOf(week).entries[0].score, 20);
 });
 
 test('weekly board starts empty again after Monday 00:00 UTC', async t => {
@@ -278,7 +280,7 @@ test('weekly board starts empty again after Monday 00:00 UTC', async t => {
   assert.equal(week.data.week.start, '2026-12-21');
   assert.ok(week.data.games.every(g => g.entries.length === 0));
   const all = await (await allBoards(env)).json();
-  assert.equal(all.data.games[0].entries.length, 1);
+  assert.equal(snakeOf(all).entries.length, 1);
 });
 
 test('single-game board supports the weekly period', async t => {

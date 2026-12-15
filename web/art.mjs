@@ -1,4 +1,9 @@
-import {brick,count} from './games.mjs';
+// Made By Ritesh Rana, contact@riteshrana.engineer
+// Namespace import: while a deploy rolls out this file can load next to an
+// older games.mjs without the Blocks helpers, and a named import would fail.
+import * as games from './games.mjs';
+const {brick,count}=games;
+const boardSize=games.boardSize??{cols:10,rows:18};
 
 const colors=['#ff5478','#ff9648','#ffda50','#8eeb57','#28e6ca','#47bbff','#9a91ff','#ef86ff'];
 export function paint(canvas,s,preview=false) {
@@ -103,19 +108,34 @@ export function paint(canvas,s,preview=false) {
         }
       }
       break;
-    case 'classic':
-      for(let x=0;x<360;x+=7) {
-        const h=Math.floor((1-Math.abs(x-167)/200)*24);
-        for(let j=0;j<h;j++) rect(x,354-j*7,6,6,colors[Math.floor(j/5)]);
+    case 'classic': {
+      const {cols,rows}=boardSize, cell=20, x0=(360-cols*cell)/2;
+      rect(x0-3,0,cols*cell+6,360,'#0a1f42');
+      for(let y=0;y<rows;y++) for(let x=0;x<cols;x++) {
+        const c=s.rows[y][x];
+        if(c) block(x0+x*cell+1,y*cell+1,cell-2,cell-2,colors[c-1]);
+        else rect(x0+x*cell+1,y*cell+1,cell-2,cell-2,'#12305a');
       }
-      for(const [x,y] of [[0,0],[1,0],[1,1],[2,1]]) block(130+x*34,90+y*34,33,33,colors[5]);
+      const p=s.piece;
+      if(p&&typeof games.shapeCells==='function') for(const [bx,by] of games.shapeCells(p.type,p.rotation)) {
+        const x=p.x+bx, y=p.y+by;
+        if(y>=0&&y<rows&&x>=0&&x<cols) block(x0+x*cell+1,y*cell+1,cell-2,cell-2,colors[p.color-1]);
+      }
+      label('LV '+s.level,x0+18,13,15,'#9dcdfc');
+      break;
+    }
   }
 }
 
 // Hand-composed title illustrations use the same sprites as the playable boards.
 export function thumbnail(canvas,id) {
   const samples={
-    classic:{},
+    classic:(()=>{
+      const rows=Array.from({length:boardSize.rows},()=>Array(boardSize.cols).fill(0));
+      for(let x=0;x<8;x++) rows[17][x]=x%2?4:6;
+      for(let x=1;x<5;x++) rows[16][x]=2;
+      return {rows,level:3,piece:{type:'T',color:7,rotation:0,x:3,y:5}};
+    })(),
     snake:{body:[191,190,189,188,170,152,134,133,132,131,130,148,166,184,202],food:194},
     breaker:{bricks:Array.from({length:40},(_,i)=>i).filter(i=>![27,28,34,35,36,37].includes(i)),paddle:180,x:226,y:208,lives:3},
     merge:{cells:[2,0,4,0,0,32,64,4,2,8,16,0,0,4,0,2]},

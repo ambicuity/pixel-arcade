@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // D1 access for the leaderboard. Everything else talks to the database
 // through these functions. Every board is keyed by a period: 'all' for the
 // all-time board, or a week's Monday date (see week.js) for a weekly board.

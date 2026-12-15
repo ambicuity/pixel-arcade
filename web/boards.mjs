@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // The all-games leaderboard page (/leaderboard/).
 import {catalog} from './games.mjs';
 import {thumbnail} from './art.mjs';

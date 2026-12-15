@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Player profile page: /player/#name shows that player's best score and rank
 // in every game, all time and this week. With no name it opens the saved
 // player name from this browser, if any.

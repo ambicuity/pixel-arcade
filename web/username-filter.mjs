@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Offensive-username check shared by the page (instant feedback) and the
 // leaderboard Worker (enforcement). The Worker bundles this file, so after
 // editing it redeploy the Worker as well as the site.

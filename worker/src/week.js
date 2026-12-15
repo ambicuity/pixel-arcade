@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Weekly boards run Monday 00:00 UTC to the next Monday 00:00 UTC, so every
 // player sees the same reset moment regardless of time zone.
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -1,6 +1,8 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Load only shared cues and the selected game's sounds.
 const sets={
   shared:['select','start','pause','resume','win','loss'],
+  classic:['turn','drop','slide','cascade'],
   snake:['turn','fruit'], breaker:['wall','paddle','brick','miss'],
   merge:['slide','merge'], stack:['drop','perfect'], wings:['flap','gate'],
   mines:['flag','unflag','reveal','cascade','mine']

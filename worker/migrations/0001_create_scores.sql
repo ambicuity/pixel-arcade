@@ -1,3 +1,4 @@
+-- Made By Ritesh Rana, contact@riteshrana.engineer
 -- One row per player per game, holding that player's best run.
 CREATE TABLE IF NOT EXISTS scores (
   game        TEXT    NOT NULL,

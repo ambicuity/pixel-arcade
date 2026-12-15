@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Pixel Arcade leaderboard API (Cloudflare Worker + D1).
 //
 //   GET  /health                      -> liveness check

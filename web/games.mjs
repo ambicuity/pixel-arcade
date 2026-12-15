@@ -1,5 +1,7 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Coordinates use a 360-unit square. Real-time games advance in 1/120 s steps.
 export const catalog = {
+  classic: ['Blocks','Drop the falling shapes and clear full rows.','Arrows or swipe move, Up or tap rotates, Space drops'],
   snake: ['Snake','Eat the fruit. Avoid walls and your tail.','Arrow keys or swipe'],
   breaker: ['Breaker','Break every brick with three lives.','Move with arrows or drag'],
   merge: ['Merge','Slide matching tiles together to reach 2048.','Arrow keys or swipe'],
@@ -12,9 +14,41 @@ const range = n => Array.from({length:n},(_,i)=>i);
 const directions = {left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]};
 const clamp = (x,a,b)=>Math.max(a,Math.min(x,b));
 
+// ---- Blocks -------------------------------------------------------------
+// The falling-shape game. A 10x18 board of 20-unit cells, centred in the
+// square. Shapes are drawn in a 4x4 box, so one turn of the box maps a cell
+// (x,y) to (3-y,x). Every shape is centred in that box, so rotating never
+// shifts the piece sideways and the O piece stays where it is.
+const COLS=10, ROWS=18;
+const SHAPES={
+  I:[[0,1],[1,1],[2,1],[3,1]],
+  O:[[1,1],[2,1],[1,2],[2,2]],
+  T:[[1,0],[0,1],[1,1],[2,1]],
+  S:[[1,0],[2,0],[0,1],[1,1]],
+  Z:[[0,0],[1,0],[1,1],[2,1]],
+  J:[[0,0],[0,1],[1,1],[2,1]],
+  L:[[2,0],[0,1],[1,1],[2,1]]
+};
+// Shape and the colour it is painted in.
+const TYPES=[['I',5],['O',2],['T',6],['S',3],['Z',0],['J',1],['L',4]];
+const LINE_SCORE=[0,100,300,500,800];
+
+// The cells of a shape, turned `rotation` times.
+export function shapeCells(type,rotation) {
+  let cells=SHAPES[type];
+  for(let i=0;i<rotation%4;i++) cells=cells.map(([x,y])=>[3-y,x]);
+  return cells;
+}
+export const boardSize={cols:COLS,rows:ROWS};
+
 export function create(id) {
   const s = {id,score:0,end:null};
   switch(id) {
+    case 'classic':
+      Object.assign(s,{rows:Array.from({length:ROWS},()=>Array(COLS).fill(0)),
+        piece:null,clock:0,move:0,level:1,lines:0,dir:0,held:new Set()});
+      newPiece(s);
+      break;
     case 'snake':
       Object.assign(s,{body:[188,187,186,185,184],food:193,dir:'right',queue:[],clock:0});
       break;
@@ -43,6 +77,25 @@ export function create(id) {
 export function act(s,key,n) {
   if(s.end) return;
   switch(s.id) {
+    case 'classic': {
+      if(key==='left'||key==='right') {
+        const dir=key==='left'?-1:1;
+        s.dir=dir;
+        // The first press moves the piece, holding it keeps it moving.
+        if(!s.held?.has(key)) {shift(s,dir);s.held?.add(key);s.move=.22;}
+      } else if(key==='up'||key==='rotate') {
+        if(turn(s)) s.effect?.('turn');
+      } else if(key==='down') {
+        if(fits(s,s.piece,0,1)) {s.piece.y++;s.score++;}
+      } else if(key==='drop') {
+        let dropped=0;
+        while(fits(s,s.piece,0,1)) {s.piece.y++;dropped++;}
+        s.score+=dropped*2;
+        s.effect?.('drop');
+        lock(s);
+      }
+      break;
+    }
     case 'snake': {
       const last=s.queue.at(-1) || s.dir;
       if(directions[key] && s.queue.length<2 && directions[last][0]!==directions[key][0] &&
@@ -84,7 +137,19 @@ export function act(s,key,n) {
 
 export function tick(s,dt) {
   if(s.end) return;
-  if(s.id==='snake') {
+  if(s.id==='classic') {
+    // A held direction keeps the piece moving sideways.
+    if(s.held.size) {
+      s.move-=dt;
+      if(s.move<=0) {shift(s,s.dir);s.move=.05;}
+    }
+    s.clock+=dt;
+    const period=Math.max(.08,.8-(s.level-1)*.07);
+    if(s.clock<period) return;
+    s.clock-=period;
+    if(fits(s,s.piece,0,1)) s.piece.y++;
+    else lock(s);
+  } else if(s.id==='snake') {
     s.clock+=dt;
     const period=Math.max(.075,.18-.004*s.score);
     if(s.clock<period) return;
@@ -125,6 +190,57 @@ export function tick(s,dt) {
 
 function serve(s) {
   Object.assign(s,{x:s.paddle,y:308,vx:135,vy:-210,delay:.6});
+}
+
+// ---- Blocks: board helpers ---------------------------------------------
+function newPiece(s) {
+  const [type,color]=TYPES[Math.floor(Math.random()*TYPES.length)];
+  // The piece arrives in the top rows, so a board that reaches them ends the run.
+  s.piece={type,color:color+1,rotation:0,x:3,y:0};
+  if(!fits(s,s.piece)) s.end='Game over';
+}
+// Can the piece sit at this offset? Cells above the board are allowed.
+function fits(s,piece,dx=0,dy=0,rotation=piece.rotation) {
+  for(const [bx,by] of shapeCells(piece.type,rotation)) {
+    const x=piece.x+bx+dx, y=piece.y+by+dy;
+    if(x<0||x>=COLS||y>=ROWS) return false;
+    if(y>=0&&s.rows[y][x]) return false;
+  }
+  return true;
+}
+function shift(s,dx) {
+  if(!fits(s,s.piece,dx,0)) return false;
+  s.piece.x+=dx;
+  return true;
+}
+// Turn the piece, kicking it off a wall or the floor when it would not fit.
+function turn(s) {
+  const next=(s.piece.rotation+1)%4;
+  if(fits(s,s.piece,0,0,next)) {s.piece.rotation=next;return true;}
+  for(const [kx,ky] of [[-1,0],[1,0],[0,-1],[-1,-1],[1,-1],[0,-2]]) {
+    if(fits(s,s.piece,kx,ky,next)) {
+      s.piece.rotation=next;s.piece.x+=kx;s.piece.y+=ky;
+      return true;
+    }
+  }
+  return false;
+}
+// Set the piece down, clear any full rows and bring in the next one.
+function lock(s) {
+  for(const [bx,by] of shapeCells(s.piece.type,s.piece.rotation)) {
+    const x=s.piece.x+bx, y=s.piece.y+by;
+    if(y>=0&&y<ROWS&&x>=0&&x<COLS) s.rows[y][x]=s.piece.color;
+  }
+  const kept=s.rows.filter(row=>!row.every(Boolean));
+  const cleared=ROWS-kept.length;
+  if(cleared) {
+    s.rows=[...Array.from({length:cleared},()=>Array(COLS).fill(0)),...kept];
+    s.lines+=cleared;
+    s.level=1+Math.floor(s.lines/10);
+    s.score+=LINE_SCORE[cleared]*s.level;
+    s.effect?.('cascade');
+  } else s.effect?.('slide');
+  newPiece(s);
 }
 export function brick(i) {return [6+44*(i%8),32+20*Math.floor(i/8)];}
 function bounce(s,dt) {

@@ -1,3 +1,4 @@
+// Made By Ritesh Rana, contact@riteshrana.engineer
 // Last week's #1 in each game, shared by the home page banner and the
 // leaderboard page's winners section.
 import { fetchAll } from './leaderboard.mjs';
