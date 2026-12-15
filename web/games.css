@@ -269,7 +269,9 @@ li.has-tip.tip-off .badge-tip{display:none}
 .winner .badge-tip{left:0;right:0;transform:none}
 .winner .badge-tip__box{min-width:0;max-width:none;font-size:13px}
 .winner .badge-tip__row{align-items:flex-start}
-/* In the in-game Top 10 the tooltip lines up with the name column. */
+/* In the in-game Top 10 and the leaderboard boards the tooltip lines up
+   with the name column. */
 #ranks-list .badge-tip{left:calc(3ch + 10px);transform:none}
-#ranks-list .badge-tip__box::after{left:22px;margin-left:0}
-#ranks-list .badge-tip span{overflow:visible}
+.board-card__list .badge-tip{left:calc(3ch + 8px);transform:none}
+#ranks-list .badge-tip__box::after,.board-card__list .badge-tip__box::after{left:22px;margin-left:0}
+#ranks-list .badge-tip span,.board-card__list .badge-tip span{overflow:visible}

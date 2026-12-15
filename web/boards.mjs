@@ -103,7 +103,7 @@ async function load() {
     showWeek(data.week);
     status.textContent='';
     updated.textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-    nameBadges.decorate(grid,()=>mine===request);
+    nameBadges.decorate(grid,()=>mine===request,{tooltip:true});
   } catch(error) {
     if(mine!==request) return;
     status.textContent=error.message+(grid.childElementCount?' Showing the last loaded scores.':'');
