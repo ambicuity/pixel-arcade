@@ -47,9 +47,9 @@ they load the page after the new service worker activates.
     .venv/bin/python scripts/check_games.py
   ```
 
-  The script's `classic` entry still drives the original Blocks game. On the
-  live site `/#classic` now redirects to Pixel Blocks, so expect that one entry
-  to fail until the script learns Pixel Blocks.
+  On the live site `/#classic` redirects to Pixel Blocks, so for that entry
+  the script checks the redirect, the board, the three modes and the
+  leaderboard ticker instead of the arcade game flow.
 
 - Worker errors: Cloudflare dashboard, **Workers > pixel-arcade-leaderboard >
   Observability**.

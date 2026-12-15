@@ -1,7 +1,7 @@
 // Made By Ritesh Rana, contact@riteshrana.engineer
 // Coordinates use a 360-unit square. Real-time games advance in 1/120 s steps.
 export const catalog = {
-  classic: ['Pixel Blocks','Drop the falling shapes and clear full rows.','Arrows or swipe move, Up or tap rotates, Space drops'],
+  classic: ['Pixel Blocks','Drop the falling shapes and clear full rows.','Arrows move, Up rotates, Down drops'],
   snake: ['Snake','Eat the fruit. Avoid walls and your tail.','Arrow keys or swipe'],
   breaker: ['Breaker','Break every brick with three lives.','Move with arrows or drag'],
   merge: ['Merge','Slide matching tiles together to reach 2048.','Arrow keys or swipe'],
